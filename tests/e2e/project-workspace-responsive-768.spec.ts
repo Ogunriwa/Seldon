@@ -242,8 +242,11 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       ).toBeVisible();
 
       const memoriesSubtitle = page.getByText(
-        'Pin core facts and decisions that agents should remember across all threads.',
+        "Pin core facts and decisions to include in every thread's context.",
       );
+      // toHaveCount(1) proves the subtitle exists in the DOM, so toBeHidden()
+      // checks the 768px `hidden xl:block` rule rather than passing vacuously.
+      await expect(memoriesSubtitle).toHaveCount(1);
       await expect(memoriesSubtitle).toBeHidden();
 
       await page.screenshot({

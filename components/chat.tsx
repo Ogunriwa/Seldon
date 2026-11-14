@@ -671,7 +671,10 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
                 <span>⚠️ Ollama Connection Issue</span>
               </div>
               <p className="text-[#4b5563] text-[12px] leading-relaxed">
-                {modelsError} Please make sure Ollama is running (<code>ollama serve</code>) and that you have downloaded a model (e.g. <code>ollama pull qwen3.5:latest</code>).
+                {modelsError}
+              </p>
+              <p className="text-[#4b5563] text-[12px] leading-relaxed mt-1">
+                Start Ollama with <code>ollama serve</code> if it isn&apos;t running, or download a model with <code>ollama pull qwen3.5:latest</code> if you don&apos;t have one yet.
               </p>
             </div>
           )}

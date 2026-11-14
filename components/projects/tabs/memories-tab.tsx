@@ -210,7 +210,7 @@ export function MemoriesTab({
             Project Memories
           </p>
           <p className="hidden xl:block font-normal text-[#4b5563] dark:text-neutral-400 text-[14px] m-0">
-            Pin core facts and decisions that agents should remember across all threads.
+            Pin core facts and decisions to include in every thread&apos;s context.
           </p>
           {limitError && (
             <p className="font-medium text-[#dc2626] text-[13px] m-0 max-w-[500px]">
