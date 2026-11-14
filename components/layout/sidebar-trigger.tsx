@@ -19,8 +19,12 @@ export function SidebarTrigger() {
   const pathname = usePathname();
   const { isOpen, toggleSidebar, handleHoverEnter, handleHoverLeave } = useSidebar();
 
-  // If the sidebar is already open, or if we are on /projects/[id] (which renders its own inline trigger), hide this strip
-  if (isOpen || (pathname.startsWith('/projects/') && pathname !== '/projects')) {
+  // If the sidebar is already open, or if we are on /projects/[id] or /c/[id] (which render their own inline trigger), hide this strip
+  const hasInlineTrigger =
+    (pathname.startsWith('/projects/') && pathname !== '/projects') ||
+    (pathname.startsWith('/c/') && pathname !== '/c');
+
+  if (isOpen || hasInlineTrigger) {
     return null;
   }
 

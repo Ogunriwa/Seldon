@@ -2,19 +2,23 @@
 
 // ── Imports & React State ──────────────────────────────────────
 // Core React functionality, icons, and contextual hooks for tabs/routing
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
 import { useSidebar } from '@/lib/sidebar-context';
 import { StartProjectModal } from '@/components/projects/start-project-modal';
+import { StagedFiles } from '@/components/file-chips';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  ComingSoonDialog,
+  type ComingSoonFeature,
+} from '@/components/ui/coming-soon-dialog';
+import { InlineError } from '@/components/ui/inline-error';
+
+type StagedFile = { file: File; id: string };
+let homeFileIdCounter = 0;
+const isImageFile = (file: File) =>
+  file.type.startsWith('image/') || Boolean(file.name.match(/\.(jpg|jpeg|png|gif|webp)$/i));
 
 // ── Home View Dashboard ─────────────────────────────────────────
 /*
@@ -24,15 +28,19 @@ import {
  */
 export function HomeView() {
   // ── State Declarations ────────────────────────────────────────
-  // Message input, LLM models list, and UI modal states
+  // Message input, LLM models list, staged attachments, and UI modal states
   const [message, setMessage] = useState('');
   const [models, setModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState('');
   const [loadingModels, setLoadingModels] = useState(true);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [visionSupported, setVisionSupported] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [comingSoonFeature, setComingSoonFeature] = useState<'Agents' | 'Playground' | null>(null);
+  const [comingSoonFeature, setComingSoonFeature] = useState<ComingSoonFeature | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { openTab } = useTabs();
   const { isOpen } = useSidebar();
@@ -82,17 +90,79 @@ export function HomeView() {
     fetchModels();
   }, [fetchModels]);
 
+  useEffect(() => {
+    if (!selectedModel) {
+      setVisionSupported(false);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/capabilities?model=${encodeURIComponent(selectedModel)}`)
+      .then((r) => r.json())
+      .then((data: { vision?: boolean }) => {
+        if (!cancelled) setVisionSupported(Boolean(data.vision));
+      })
+      .catch(() => {
+        if (!cancelled) setVisionSupported(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedModel]);
+
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const selected = e.target.files;
+      if (!selected) return;
+
+      const incoming = Array.from(selected);
+      const blockedImages = visionSupported
+        ? []
+        : incoming.filter((f) => isImageFile(f));
+      const allowed = visionSupported
+        ? incoming
+        : incoming.filter((f) => !isImageFile(f));
+
+      const currentCount = stagedFiles.length;
+      const maxToAdd = 5 - currentCount;
+      const newFiles: StagedFile[] = allowed
+        .slice(0, maxToAdd)
+        .map((file) => ({ file, id: `home-staged-${++homeFileIdCounter}` }));
+
+      if (blockedImages.length > 0) {
+        setUploadError(
+          'The selected model does not support image inputs. Switch to a vision model to attach images.'
+        );
+      } else if (allowed.length > maxToAdd) {
+        setUploadError(
+          `Maximum 5 files per message. ${allowed.length - maxToAdd} file(s) were not added.`
+        );
+      } else {
+        setUploadError(null);
+      }
+
+      setStagedFiles((prev) => [...prev, ...newFiles]);
+      e.target.value = '';
+    },
+    [stagedFiles.length, visionSupported]
+  );
+
+  const removeStagedFile = useCallback((id: string) => {
+    setStagedFiles((prev) => prev.filter((f) => f.id !== id));
+    setUploadError(null);
+  }, []);
+
   // ── Interaction Handlers ──────────────────────────────────────
   /*
-   * Submits the first message to create a standalone conversation thread.
-   * Stashes the prompt into sessionStorage so the resulting chat view can hydrate it.
+   * Submits the first message (and any staged files) to create a standalone conversation thread.
+   * Stashes the prompt and uploaded attachment IDs into sessionStorage so /c/[id] hydrates them.
    */
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = message.trim();
-    if (!trimmed || !selectedModel || isSending) return;
+    if ((!trimmed && stagedFiles.length === 0) || !selectedModel || isSending) return;
 
     setIsSending(true);
+    setUploadError(null);
     try {
       // Create a standalone Quick Chat
       // → POST /api/conversations — handled by app/api/conversations/route.ts
@@ -101,24 +171,48 @@ export function HomeView() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: selectedModel,
-          firstMessage: trimmed,
+          firstMessage: trimmed || stagedFiles[0]?.file.name || 'Quick Chat',
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.id) {
-        // Save initial prompt in sessionStorage so /c/[id] automatically triggers it
-        sessionStorage.setItem(`pending_prompt_${data.id}`, trimmed);
-        // Tell the SideNav Quick Chats accordion to re-fetch
-        window.dispatchEvent(new CustomEvent('conversations-changed'));
-        openTab({
-          id: `/c/${data.id}`,
-          title: data.title || 'Quick Chat',
-          href: `/c/${data.id}`,
-        });
-        router.push(`/c/${data.id}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) {
+        throw new Error(data.error || `Failed to create chat (HTTP ${res.status})`);
       }
+
+      let uploadedIds: string[] = [];
+      if (stagedFiles.length > 0) {
+        const formData = new FormData();
+        stagedFiles.forEach((sf) => formData.append('files', sf.file));
+        formData.append('conversationId', data.id);
+
+        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+        const uploadData = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok) {
+          throw new Error(uploadData.error || `Failed to upload attachments (HTTP ${uploadRes.status})`);
+        }
+        if (uploadData.attachments) {
+          uploadedIds = uploadData.attachments.map((a: { id: string }) => a.id);
+        }
+      }
+
+      // Save initial prompt & attachment IDs in sessionStorage so /c/[id] automatically triggers them
+      if (trimmed) {
+        sessionStorage.setItem(`pending_prompt_${data.id}`, trimmed);
+      }
+      if (uploadedIds.length > 0) {
+        sessionStorage.setItem(`pending_attachments_${data.id}`, JSON.stringify(uploadedIds));
+      }
+      // Tell the SideNav Quick Chats accordion to re-fetch
+      window.dispatchEvent(new CustomEvent('conversations-changed'));
+      openTab({
+        id: `/c/${data.id}`,
+        title: data.title || 'Quick Chat',
+        href: `/c/${data.id}`,
+      });
+      router.push(`/c/${data.id}`);
     } catch (err) {
       console.error('Failed to create quick chat:', err);
+      setUploadError(err instanceof Error ? err.message : 'Failed to start quick chat.');
     } finally {
       setIsSending(false);
     }
@@ -448,34 +542,59 @@ export function HomeView() {
       <div className="w-full">
         <form
           onSubmit={handleSendMessage}
-          className="group relative flex flex-col justify-between h-[124px] rounded-[16px] border-[1.2px] border-[#e5e7eb] dark:border-neutral-800 bg-white dark:bg-neutral-900 p-[16px] gap-[20px] shadow-[0px_4px_4px_rgba(0,0,0,0.03)] transition-all focus-within:border-neutral-400 dark:focus-within:border-neutral-600 focus-within:shadow-md"
+          className="group relative flex flex-col justify-between min-h-[124px] rounded-[16px] border-[1.2px] border-[#e5e7eb] dark:border-neutral-800 bg-white dark:bg-neutral-900 p-[16px] gap-[20px] shadow-[0px_4px_4px_rgba(0,0,0,0.03)] transition-all focus-within:border-neutral-400 dark:focus-within:border-neutral-600 focus-within:shadow-md"
         >
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSendMessage();
+          <div className="flex flex-col w-full gap-2">
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              placeholder={
+                modelsError
+                  ? 'Cannot send message: check Ollama connection'
+                  : 'Write a Message'
               }
-            }}
-            placeholder={
-              modelsError
-                ? 'Cannot send message: check Ollama connection'
-                : 'Write a Message'
-            }
-            disabled={!selectedModel || loadingModels}
-            rows={2}
-            className="w-full resize-none bg-transparent font-medium text-[14px] text-[#111827] dark:text-neutral-100 placeholder:text-[#8e8e93] outline-none leading-normal"
-          />
+              disabled={!selectedModel || loadingModels}
+              rows={2}
+              className="w-full resize-none bg-transparent font-medium text-[14px] text-[#111827] dark:text-neutral-100 placeholder:text-[#6b7280] outline-none leading-normal"
+            />
+            <StagedFiles files={stagedFiles} onRemove={removeStagedFile} />
+            {uploadError && (
+              <InlineError
+                message={uploadError}
+                onDismiss={() => setUploadError(null)}
+              />
+            )}
+          </div>
 
           {/* Bottom Action Row (Figma node 733:3316) */}
           <div className="flex items-center justify-between w-full">
+            <input
+              type="file"
+              multiple
+              ref={fileInputRef}
+              className="hidden"
+              onChange={handleFileSelect}
+              title="Select files"
+              accept=".txt,.pdf,.md,.csv,.json,image/*"
+            />
             {/* Attach File (+) Button (Figma node 733:3318) */}
             <button
               type="button"
-              className="size-[32px] rounded-full bg-[#ededed] dark:bg-neutral-800 text-[#111827] dark:text-neutral-200 flex items-center justify-center hover:bg-[#e0e0e0] dark:hover:bg-neutral-700 active:scale-95 transition-transform cursor-pointer"
-              title="Attach File"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!selectedModel || stagedFiles.length >= 5 || isSending}
+              aria-label="Attach files"
+              className="size-[32px] rounded-full bg-[#ededed] dark:bg-neutral-800 text-[#111827] dark:text-neutral-200 flex items-center justify-center hover:bg-[#e0e0e0] dark:hover:bg-neutral-700 active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              title={
+                visionSupported
+                  ? 'Attach files or images'
+                  : 'Attach files (this model can’t read images)'
+              }
             >
               <Plus className="w-[14px] h-[14px] stroke-[2.2]" />
             </button>
@@ -486,7 +605,7 @@ export function HomeView() {
                 className="relative flex items-center px-[10px] py-[6px] rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer select-none"
                 title={modelsError || undefined}
               >
-                <span className="font-medium text-[12px] text-black dark:text-white mr-[4px]">
+                <span className="font-medium text-[12px] text-[#111827] dark:text-white mr-[4px]">
                   {loadingModels ? 'Loading...' : selectedModel || 'No models'}
                 </span>
                 <ChevronDown className="w-[10px] h-[10px] text-neutral-600 dark:text-neutral-400 stroke-[2.2]" />
@@ -496,6 +615,7 @@ export function HomeView() {
                   value={selectedModel}
                   onChange={(e) => setSelectedModel(e.target.value)}
                   disabled={loadingModels || models.length === 0}
+                  aria-label="Select model"
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full disabled:cursor-not-allowed"
                 >
                   {models.map((m) => (
@@ -514,7 +634,7 @@ export function HomeView() {
                 <button
                   type="button"
                   onClick={fetchModels}
-                  className="text-[11px] font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   Retry
                 </button>
@@ -523,9 +643,10 @@ export function HomeView() {
               {/* Send Button (Figma node 733:3328) */}
               <button
                 type="submit"
-                disabled={!message.trim() || !selectedModel || isSending}
-                className="size-[34px] rounded-full bg-[#0f172a] text-white flex items-center justify-center hover:bg-[#1e293b] active:scale-95 transition-all shadow-xs disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                disabled={(!message.trim() && stagedFiles.length === 0) || !selectedModel || isSending}
+                className="size-[34px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:opacity-90 active:scale-95 transition-all shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 title="Send Message"
+                aria-label="Send Message"
               >
                 <ArrowUp className="w-[14px] h-[14px] stroke-[2.2]" />
               </button>
@@ -543,39 +664,10 @@ export function HomeView() {
       />
 
       {/* Coming Soon Modal */}
-      <Dialog
-        open={comingSoonFeature !== null}
-        onOpenChange={(open) => {
-          if (!open) setComingSoonFeature(null);
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-2xl p-6 text-center sm:p-7">
-          <DialogHeader className="flex flex-col items-center gap-2">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[rgba(238,96,85,0.15)] to-[rgba(87,196,229,0.18)] text-neutral-800 dark:text-neutral-200">
-              <span className="text-xl">✨</span>
-            </div>
-            <DialogTitle className="text-lg font-semibold text-neutral-900 dark:text-neutral-100 text-center">
-              {comingSoonFeature === 'Agents'
-                ? 'Agents coming soon'
-                : 'Playground coming soon'}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-neutral-500 dark:text-neutral-400 text-center">
-              {comingSoonFeature === 'Agents'
-                ? 'Agents coming soon'
-                : 'Playground coming soon'}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-4 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setComingSoonFeature(null)}
-              className="px-5 py-2 rounded-xl bg-[#111827] text-white hover:bg-neutral-800 active:scale-95 transition-all text-xs font-medium cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ComingSoonDialog
+        feature={comingSoonFeature}
+        onClose={() => setComingSoonFeature(null)}
+      />
     </div>
   );
 }

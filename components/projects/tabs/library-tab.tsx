@@ -5,9 +5,9 @@ import { Loader2, Trash2, ExternalLink } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { InlineError } from '@/components/ui/inline-error';
 
 // ── Types ────────────────────────────────────────────────────────────────
 export type LibraryFile = {
@@ -30,12 +30,6 @@ export type LibraryFile = {
 const PlusIcon = () => (
   <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M6 12.5625C6 12.8731 6.25185 13.125 6.5625 13.125C6.87315 13.125 7.125 12.8731 7.125 12.5625V7.125H12.5625C12.8731 7.125 13.125 6.87315 13.125 6.5625C13.125 6.25185 12.8731 6 12.5625 6H7.125V0.5625C7.125 0.251842 6.87315 0 6.5625 0C6.25185 0 6 0.251842 6 0.5625V6H0.5625C0.251842 6 0 6.25185 0 6.5625C0 6.87315 0.251842 7.125 0.5625 7.125H6V12.5625Z" fill="currentColor"/>
-  </svg>
-);
-
-const GlobeIcon = ({ stroke = "currentColor" }: { stroke?: string }) => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M13.001 6.7505C13.001 10.2026 10.2026 13.001 6.7505 13.001M13.001 6.7505C13.001 3.29844 10.2026 0.5 6.7505 0.5M13.001 6.7505H0.5M6.7505 13.001C3.29844 13.001 0.5 10.2026 0.5 6.7505M6.7505 13.001C5.14552 11.3158 4.2503 9.07772 4.2503 6.7505C4.2503 4.42328 5.14552 2.18523 6.7505 0.5M6.7505 13.001C8.35548 11.3158 9.2507 9.07772 9.2507 6.7505C9.2507 4.42328 8.35548 2.18523 6.7505 0.5M6.7505 0.5C3.29844 0.5 0.5 3.29844 0.5 6.7505" stroke={stroke} strokeLinecap="round"/>
   </svg>
 );
 
@@ -265,19 +259,14 @@ export function LibraryTab({
   initialFiles: LibraryFile[];
 }) {
   const [files, setFiles] = useState<LibraryFile[]>(initialFiles);
-  const [activeSubTab, setActiveSubTab] = useState<'reference' | 'artifact'>('reference');
   const [isUploading, setIsUploading] = useState(false);
-  
-  // Weblink Modal State
-  const [isWebModalOpen, setIsWebModalOpen] = useState(false);
-  const [webUrl, setWebUrl] = useState('');
-  const [isUrlFocused, setIsUrlFocused] = useState(false); // Used for Gradient Border Trick
 
-  // Upload Modal State
+  // Upload Modal & Action Error State
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
-  
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch fresh data on mount to ensure we don't show stale initialFiles
@@ -293,13 +282,13 @@ export function LibraryTab({
   // ── File Validation & Upload ──────────────────────────────────────────
 
   const validateAndUploadFiles = async (selectedFiles: File[]) => {
-    const errors: string[] = [];
+    const batchErrors: string[] = [];
 
     // Check file count cap
     const slotsRemaining = MAX_LIBRARY_FILES - files.length;
     if (slotsRemaining <= 0) {
-      errors.push(`Library is full (${MAX_LIBRARY_FILES} files max). Delete files to make room.`);
-      setUploadErrors(errors);
+      batchErrors.push(`Library is full (${MAX_LIBRARY_FILES} files max). Delete files to make room.`);
+      setUploadErrors(batchErrors);
       return;
     }
 
@@ -307,7 +296,7 @@ export function LibraryTab({
     const validFiles: File[] = [];
     for (const file of selectedFiles) {
       if (file.size > MAX_FILE_SIZE_BYTES) {
-        errors.push(`"${file.name}" exceeds the ${MAX_FILE_SIZE_LABEL} limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
+        batchErrors.push(`"${file.name}" exceeds the ${MAX_FILE_SIZE_LABEL} limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
       } else {
         validFiles.push(file);
       }
@@ -316,10 +305,10 @@ export function LibraryTab({
     // Cap at remaining slots
     const filesToUpload = validFiles.slice(0, slotsRemaining);
     if (validFiles.length > slotsRemaining) {
-      errors.push(`Only ${slotsRemaining} slot(s) remaining. ${validFiles.length - slotsRemaining} file(s) skipped.`);
+      batchErrors.push(`Only ${slotsRemaining} slot(s) remaining. ${validFiles.length - slotsRemaining} file(s) skipped.`);
     }
 
-    if (errors.length > 0) setUploadErrors(errors);
+    if (batchErrors.length > 0) setUploadErrors([...batchErrors]);
     if (filesToUpload.length === 0) return;
 
     setIsUploading(true);
@@ -334,18 +323,21 @@ export function LibraryTab({
           method: 'POST',
           body: formData,
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok && data.id) {
           setFiles((prev) => [data, ...prev]);
-        } else if (!res.ok) {
-          setUploadErrors((prev) => [...prev, `Failed to upload "${file.name}": ${data.error || 'Unknown error'}`]);
+        } else {
+          batchErrors.push(`Failed to upload "${file.name}": ${data.error || `HTTP ${res.status}`}`);
+          setUploadErrors([...batchErrors]);
         }
       }
     } catch (err) {
       console.error('Failed to upload file:', err);
+      batchErrors.push(err instanceof Error ? err.message : 'Network error while uploading file.');
+      setUploadErrors([...batchErrors]);
     } finally {
       setIsUploading(false);
-      if (filesToUpload.length > 0 && uploadErrors.length === 0) {
+      if (filesToUpload.length > 0 && batchErrors.length === 0) {
         setIsUploadModalOpen(false);
       }
     }
@@ -380,75 +372,55 @@ export function LibraryTab({
     }
   };
 
-
-  const handleAddWeblink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!webUrl.trim()) return;
-
-    try {
-      const res = await fetch(`/api/projects/${projectId}/libraries`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: new URL(webUrl).hostname, // Automatically label by hostname
-          url: webUrl.trim(),
-          type: 'weblink',
-          addedBy: 'User',
-          includeInContext: true,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setFiles((prev) => [data, ...prev]);
-        setIsWebModalOpen(false);
-        setWebUrl('');
-      }
-    } catch (err) {
-      console.error('Failed to add web link:', err);
-    }
-  };
-
   // Optimistic context toggle: update state immediately, then fetch in the background.
-  // Explanation (Learning & Building):
-  // We use functional state update `setFiles(prev => prev.map(...))` to instantly reflect the UI change.
-  // Then we perform the `fetch` asynchronously. If `fetch` fails, we could revert, but as a fire-and-forget,
-  // we ensure React state isn't overwritten by the potentially malformed `{ok: true}` response.
-  // This directly addresses the historical "React State Corruption on PATCH" bug.
   const handleToggleContext = async (file: LibraryFile) => {
-    const updatedVal = !file.includeInContext;
+    const previousVal = file.includeInContext;
+    const updatedVal = !previousVal;
+    setActionError(null);
     setFiles((prev) =>
       prev.map((f) => (f.id === file.id ? { ...f, includeInContext: updatedVal } : f))
     );
 
     try {
-      await fetch(`/api/projects/${projectId}/libraries/${file.id}`, {
+      const res = await fetch(`/api/projects/${projectId}/libraries/${file.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ includeInContext: updatedVal }),
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
     } catch (err) {
       console.error('Failed to update context inclusion:', err);
-      // Optional: revert state here if needed
+      setFiles((prev) =>
+        prev.map((f) => (f.id === file.id ? { ...f, includeInContext: previousVal } : f))
+      );
+      setActionError(`Failed to update context setting for "${file.filename}".`);
     }
   };
 
   const handleDelete = async (fileId: string) => {
+    const previousFiles = files;
+    setActionError(null);
     setFiles((prev) => prev.filter((f) => f.id !== fileId));
     try {
-      await fetch(`/api/projects/${projectId}/libraries/${fileId}`, {
+      const res = await fetch(`/api/projects/${projectId}/libraries/${fileId}`, {
         method: 'DELETE',
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
     } catch (err) {
       console.error('Failed to delete file:', err);
+      setFiles(previousFiles);
+      setActionError('Failed to delete file from library.');
     }
   };
 
   // ── Render Helpers ──────────────────────────────────────────────
 
-  const displayedFiles = files.filter((f) =>
-    activeSubTab === 'reference'
-      ? f.type === 'reference' || f.type === 'weblink'
-      : f.type === 'artifact'
+  const displayedFiles = files.filter(
+    (f) => f.type === 'reference' || f.type === 'weblink'
   );
 
   const getFileIcon = (file: LibraryFile) => {
@@ -489,21 +461,22 @@ export function LibraryTab({
         className="hidden"
       />
       {/* Header */}
-      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[20px] pt-[40px] px-[24px] w-full shrink-0 rounded-t-[17px]">
+      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[10px] xl:pb-[20px] pt-[40px] px-[20px] xl:px-[24px] w-full shrink-0 rounded-t-[17px]">
         <div className="flex flex-col gap-[6px] items-start shrink-0">
-          <p className="font-['Inter'] font-bold text-[#111827] dark:text-white text-[20px] m-0">
+          <p className="font-medium xl:font-bold text-[#111827] dark:text-white text-[16px] xl:text-[20px] m-0">
             Project Library
           </p>
-          <p className="hidden xl:block font-['Inter'] font-normal text-[#4b5563] dark:text-neutral-400 text-[14px] m-0 whitespace-nowrap">
+          <p className="hidden xl:block font-normal text-[#4b5563] dark:text-neutral-400 text-[14px] m-0 whitespace-nowrap">
             Organize, add and include files and photos to chat
           </p>
         </div>
 
         {/* Action Buttons */}
         <button
+          type="button"
           onClick={() => { setUploadErrors([]); setIsUploadModalOpen(true); }}
           disabled={isUploading}
-          className="bg-[#1a1a1a] dark:bg-[#1a1a1a] border border-[#2e2e2e] dark:border-[#2e2e2e] border-solid flex gap-[7px] h-[37px] items-center justify-center px-[16px] py-[10px] rounded-[8px] shrink-0 hover:opacity-80 transition-opacity disabled:opacity-50"
+          className="bg-[#111827] flex gap-[7px] items-center justify-center px-[16px] py-[10px] rounded-[8px] shrink-0 hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {isUploading ? (
             <Loader2 className="w-[16px] h-[16px] text-white animate-spin" />
@@ -512,66 +485,31 @@ export function LibraryTab({
               <PlusIcon />
             </div>
           )}
-          <p className="font-['Inter'] font-medium text-[14px] text-white whitespace-nowrap m-0">
+          <p className="font-medium text-[14px] text-white whitespace-nowrap m-0">
             Upload
           </p>
         </button>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex flex-col gap-[12px] items-start pb-[40px] pt-[12px] px-[24px] w-full shrink-0 flex-1 min-h-0">
-        
-        {/* Sub-Tabs (Segmented Toggle - Figma 695:2178) */}
-        {files.length > 0 && (
-          <div className="flex items-center justify-start w-full shrink-0 pb-[4px]">
-            <div className="bg-[#f8f2f4] dark:bg-neutral-800 flex gap-[2px] items-center p-[3px] rounded-[9px] w-fit">
-              <button
-                onClick={() => setActiveSubTab('reference')}
-                className={`flex items-center justify-center px-[14px] py-[5px] rounded-[7px] transition-all ${
-                  activeSubTab === 'reference'
-                    ? 'bg-white dark:bg-neutral-700 drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.12)]'
-                    : 'bg-transparent hover:bg-black/5 dark:hover:bg-white/5'
-                }`}
-              >
-                <p className={`font-['Inter'] text-[12px] m-0 ${
-                  activeSubTab === 'reference'
-                    ? 'font-medium text-black dark:text-white'
-                    : 'font-normal text-[#666666] dark:text-neutral-400'
-                }`}>
-                  Library
-                </p>
-              </button>
-              <button
-                onClick={() => setActiveSubTab('artifact')}
-                className={`flex items-center justify-center px-[14px] py-[5px] rounded-[7px] transition-all ${
-                  activeSubTab === 'artifact'
-                    ? 'bg-white dark:bg-neutral-700 drop-shadow-[0px_1px_1.5px_rgba(0,0,0,0.12)]'
-                    : 'bg-transparent hover:bg-black/5 dark:hover:bg-white/5'
-                }`}
-              >
-                <p className={`font-['Inter'] text-[12px] m-0 ${
-                  activeSubTab === 'artifact'
-                    ? 'font-medium text-black dark:text-white'
-                    : 'font-normal text-[#666666] dark:text-neutral-400'
-                }`}>
-                  Artifacts
-                </p>
-              </button>
-            </div>
-          </div>
+      <div className="flex flex-col gap-[12px] items-start pb-[40px] pt-[12px] px-[20px] xl:px-[24px] w-full shrink-0 flex-1 min-h-0">
+        {actionError && (
+          <InlineError
+            message={actionError}
+            onDismiss={() => setActionError(null)}
+            className="w-full"
+          />
         )}
 
         {/* Empty State */}
         {displayedFiles.length === 0 ? (
           <div className="flex flex-[1_0_0] flex-col items-center justify-center min-h-[400px] px-[24px] py-[80px] w-full">
-            <div className="flex flex-col gap-[8px] items-center text-center w-[420px]">
-              <p className="font-['Inter'] font-semibold text-[#111827] dark:text-white text-[18px] m-0">
-                {files.length === 0 ? "No documents uploaded" : "No files here"}
+            <div className="flex flex-col gap-[8px] items-center text-center max-w-[420px] w-full">
+              <p className="font-semibold text-[#111827] text-[18px] m-0">
+                No documents uploaded
               </p>
-              <p className="font-['Inter'] font-normal leading-[1.5] text-[#4b5563] dark:text-neutral-400 text-[14px] m-0">
-                {files.length === 0 
-                  ? "Upload files or photos to use as context"
-                  : "Switch tabs or upload new files to see them here"}
+              <p className="font-normal leading-[1.5] text-[#4b5563] text-[14px] m-0">
+                Upload files or photos to use as context
               </p>
             </div>
           </div>
@@ -580,16 +518,14 @@ export function LibraryTab({
           <div className="flex flex-col w-full flex-1 min-h-0">
             {/* Table Header */}
             <div className="flex items-center px-[16px] py-[12px] border-b border-[#e5e7eb] dark:border-neutral-800 w-full shrink-0">
-              {activeSubTab === 'reference' && (
-                <div className="w-[32px] shrink-0" />
-              )}
-              <div className="flex-1 min-w-0 font-['Inter'] text-[12px] font-medium text-[#6b7280] dark:text-neutral-400">
+              <div className="w-[32px] shrink-0" />
+              <div className="flex-1 min-w-0 text-[12px] font-medium text-[#6b7280] dark:text-neutral-400">
                 File Name
               </div>
-              <div className="w-[100px] shrink-0 font-['Inter'] text-[12px] font-medium text-[#6b7280] dark:text-neutral-400 text-right">
+              <div className="w-[100px] shrink-0 text-[12px] font-medium text-[#6b7280] dark:text-neutral-400 text-right">
                 Upload Date
               </div>
-              <div className="w-[120px] shrink-0 font-['Inter'] text-[12px] font-medium text-[#6b7280] dark:text-neutral-400 text-right pr-[24px]">
+              <div className="w-[120px] shrink-0 text-[12px] font-medium text-[#6b7280] dark:text-neutral-400 text-right pr-[24px]">
                 Added By
               </div>
               <div className="w-[32px] shrink-0" />
@@ -602,40 +538,39 @@ export function LibraryTab({
                   key={file.id}
                   className="flex items-center px-[16px] py-[16px] border-b border-[#e5e7eb] dark:border-neutral-800 hover:bg-[#f9fafb] dark:hover:bg-neutral-800/50 transition-colors group shrink-0"
                 >
-                  {/* Context Checkbox (Only on Reference SubTab) */}
-                  {activeSubTab === 'reference' && (
-                    <div className="w-[32px] shrink-0 flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={file.includeInContext}
-                        onChange={() => handleToggleContext(file)}
-                        className="w-[16px] h-[16px] rounded-[4px] border-[#d1d5db] dark:border-neutral-600 text-[#111827] focus:ring-[#111827] dark:focus:ring-white cursor-pointer"
-                      />
-                    </div>
-                  )}
+                  {/* Context Checkbox */}
+                  <div className="w-[32px] shrink-0 flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={file.includeInContext}
+                      onChange={() => handleToggleContext(file)}
+                      aria-label={`Include ${file.filename} in project context`}
+                      className="w-[16px] h-[16px] rounded-[4px] border-[#d1d5db] dark:border-neutral-600 text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
+                    />
+                  </div>
 
                   <div className="flex flex-1 items-center gap-[12px] min-w-0">
                     {getFileIcon(file)}
                     <div className="flex flex-col min-w-0 gap-[2px]">
                       <div className="flex items-center gap-[6px] min-w-0">
-                        <span className="font-['Inter'] text-[14px] font-medium text-[#111827] dark:text-neutral-100 truncate leading-snug">
+                        <span className="text-[14px] font-medium text-[#111827] dark:text-neutral-100 truncate leading-snug">
                           {file.filename}
                         </span>
                         {file.type === 'weblink' && file.url && (
-                          <a href={file.url} target="_blank" rel="noreferrer" className="shrink-0 text-[#9ca3af] hover:text-[#111827] dark:hover:text-white transition-colors">
+                          <a href={file.url} target="_blank" rel="noreferrer" className="shrink-0 text-[#6b7280] hover:text-[#111827] dark:hover:text-white transition-colors">
                             <ExternalLink className="w-[14px] h-[14px]" />
                           </a>
                         )}
                       </div>
                       {file.type !== 'weblink' && (
-                        <span className="font-['Inter'] text-[12px] font-normal text-[#6b7280] dark:text-neutral-400 leading-snug">
+                        <span className="text-[12px] font-normal text-[#6b7280] dark:text-neutral-400 leading-snug">
                           {formatSize(file.sizeBytes)}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="w-[100px] shrink-0 font-['Inter'] text-[13px] font-normal text-[#6b7280] dark:text-neutral-400 text-right">
+                  <div className="w-[100px] shrink-0 text-[13px] font-normal text-[#6b7280] dark:text-neutral-400 text-right">
                     {formatDate(file.createdAt)}
                   </div>
 
@@ -645,15 +580,18 @@ export function LibraryTab({
                         {file.addedBy.charAt(0).toUpperCase()}
                       </span>
                     </div>
-                    <span className="font-['Inter'] text-[13px] font-normal text-[#111827] dark:text-neutral-100 truncate max-w-[70px]">
+                    <span className="text-[13px] font-normal text-[#111827] dark:text-neutral-100 truncate max-w-[70px]">
                       {file.addedBy}
                     </span>
                   </div>
 
                   <div className="w-[32px] shrink-0 flex justify-end">
                     <button
+                      type="button"
                       onClick={() => handleDelete(file.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-[6px] rounded-[6px] text-[#9ca3af] hover:bg-[#f3f4f6] dark:hover:bg-neutral-700 hover:text-[#ef4444]"
+                      aria-label={`Delete ${file.filename}`}
+                      title={`Delete ${file.filename}`}
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-[6px] rounded-[6px] text-[#6b7280] hover:bg-[#f3f4f6] dark:hover:bg-neutral-700 hover:text-[#dc2626] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <Trash2 className="w-[16px] h-[16px]" />
                     </button>
@@ -669,28 +607,36 @@ export function LibraryTab({
       <Dialog open={isUploadModalOpen} onOpenChange={(open) => { setIsUploadModalOpen(open); if (!open) setUploadErrors([]); }}>
         <DialogContent className="max-w-[520px] p-[24px] bg-white dark:bg-neutral-900 rounded-[16px] border border-[#e5e7eb] dark:border-neutral-800 shadow-[0px_4px_24px_rgba(0,0,0,0.06)] outline-none sm:rounded-[16px] gap-0">
           <div className="flex flex-col gap-[24px]">
-            <DialogTitle className="font-['Inter'] text-[18px] font-semibold text-[#111827] dark:text-neutral-100 m-0">
+            <DialogTitle className="text-[18px] font-semibold text-[#111827] dark:text-neutral-100 m-0">
               Upload Documents
             </DialogTitle>
 
             {/* Drop Zone */}
             <div
+              role="button"
+              tabIndex={0}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`flex flex-col items-center justify-center gap-[12px] py-[40px] px-[24px] rounded-[12px] border-[1.5px] border-dashed cursor-pointer transition-colors ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className={`flex flex-col items-center justify-center gap-[12px] py-[40px] px-[24px] rounded-[12px] border-[1.5px] border-dashed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                 isDragOver
                   ? 'border-[#57C4E5] bg-[#f0fafe] dark:bg-[#57C4E5]/10'
                   : 'border-[#d1d5db] dark:border-neutral-700 bg-[#fafafa] dark:bg-neutral-800/50 hover:bg-[#f3f4f6] dark:hover:bg-neutral-800'
               }`}
             >
               <CloudUploadIcon />
-              <p className="font-['Inter'] text-[14px] font-normal text-[#6b7280] dark:text-neutral-400 text-center m-0">
+              <p className="text-[14px] font-normal text-[#4b5563] dark:text-neutral-400 text-center m-0">
                 Drop your files here, or{' '}
-                <span className="text-[#3b82f6] font-medium cursor-pointer">click to browse</span>
+                <span className="text-[#2563eb] font-medium cursor-pointer">click to browse</span>
               </p>
-              <p className="font-['Inter'] text-[12px] font-normal text-[#9ca3af] dark:text-neutral-500 text-center m-0">
+              <p className="text-[12px] font-normal text-[#6b7280] dark:text-neutral-500 text-center m-0">
                 Up to {MAX_LIBRARY_FILES} files, {MAX_FILE_SIZE_LABEL} per file
               </p>
             </div>
@@ -699,7 +645,7 @@ export function LibraryTab({
             {uploadErrors.length > 0 && (
               <div className="flex flex-col gap-[6px] p-[12px] rounded-[8px] bg-[#fef2f2] dark:bg-red-900/20 border border-[#fecaca] dark:border-red-800">
                 {uploadErrors.map((err, i) => (
-                  <p key={i} className="font-['Inter'] text-[12px] font-normal text-[#dc2626] dark:text-red-400 m-0">
+                  <p key={i} className="text-[12px] font-normal text-[#dc2626] dark:text-red-400 m-0">
                     {err}
                   </p>
                 ))}
@@ -710,66 +656,16 @@ export function LibraryTab({
             {isUploading && (
               <div className="flex items-center gap-[8px] justify-center py-[8px]">
                 <Loader2 className="w-[16px] h-[16px] text-[#111827] dark:text-white animate-spin" />
-                <p className="font-['Inter'] text-[13px] font-medium text-[#111827] dark:text-neutral-100 m-0">
+                <p className="text-[13px] font-medium text-[#111827] dark:text-neutral-100 m-0">
                   Uploading...
                 </p>
               </div>
             )}
 
             {/* File count indicator */}
-            <p className="font-['Inter'] text-[12px] font-normal text-[#9ca3af] dark:text-neutral-500 text-right m-0">
+            <p className="text-[12px] font-normal text-[#6b7280] text-right m-0">
               {files.length} / {MAX_LIBRARY_FILES} files used
             </p>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Weblink Modal ──────────────────────────── */}
-      <Dialog open={isWebModalOpen} onOpenChange={setIsWebModalOpen}>
-        <DialogContent className="max-w-[420px] p-[24px] bg-white dark:bg-neutral-900 rounded-[16px] border border-[#e5e7eb] dark:border-neutral-800 shadow-[0px_4px_24px_rgba(0,0,0,0.06)] outline-none sm:rounded-[16px] gap-0">
-          <div className="flex flex-col gap-[24px]">
-            <div className="flex flex-col gap-[8px]">
-              <DialogTitle className="font-['Inter'] text-[18px] font-semibold text-[#111827] dark:text-neutral-100 m-0">
-                Add Webpage
-              </DialogTitle>
-              <p className="font-['Inter'] text-[13px] font-normal text-[#4b5563] dark:text-neutral-400 m-0">
-                Paste a link to any webpage to add its content to the project library.
-              </p>
-            </div>
-
-            <form onSubmit={handleAddWeblink} className="flex flex-col gap-[20px]">
-              <div 
-                className={`relative flex items-center rounded-[10px] transition-all ${
-                  isUrlFocused 
-                    ? 'p-[0.75px] bg-gradient-to-br from-[#EE6055] to-[#57C4E5]' 
-                    : 'p-[1px] bg-[#e5e7eb] dark:bg-neutral-700'
-                }`}
-              >
-                <div className="flex items-center w-full h-[44px] bg-white dark:bg-neutral-900 rounded-[9px] px-[12px] gap-[10px]">
-                  <GlobeIcon stroke="#9ca3af" />
-                  <input
-                    type="url"
-                    required
-                    value={webUrl}
-                    onChange={(e) => setWebUrl(e.target.value)}
-                    onFocus={() => setIsUrlFocused(true)}
-                    onBlur={() => setIsUrlFocused(false)}
-                    placeholder="https://"
-                    className="flex-1 font-['Inter'] bg-transparent text-[14px] text-[#111827] dark:text-neutral-100 placeholder-[#9ca3af] outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end">
-                <button
-                  type="submit"
-                  disabled={!webUrl.trim()}
-                  className="flex items-center justify-center bg-[#111827] hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black h-[40px] px-[16px] rounded-[8px] font-['Inter'] text-[14px] font-medium transition-colors disabled:opacity-50"
-                >
-                  Add page
-                </button>
-              </div>
-            </form>
           </div>
         </DialogContent>
       </Dialog>

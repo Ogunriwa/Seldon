@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, MessageSquare, Trash2, Clock } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
+import { InlineError } from '@/components/ui/inline-error';
 
 export type QuickChatItem = {
   id: string;
@@ -23,6 +24,7 @@ export function QuickChatsList({
   // `chats` stores the list locally for optimistic deletion.
   // `useTabs` integrates this with the global layout's tab bar.
   const [chats, setChats] = useState<QuickChatItem[]>(initialChats);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const router = useRouter();
   const { openTab, closeTab } = useTabs();
 
@@ -39,6 +41,7 @@ export function QuickChatsList({
   const handleDelete = async (e: React.MouseEvent, chatId: string) => {
     e.stopPropagation();
     const previous = chats;
+    setDeleteError(null);
     setChats((prev) => prev.filter((c) => c.id !== chatId));
     try {
       const res = await fetch(`/api/conversations/${chatId}`, {
@@ -53,6 +56,7 @@ export function QuickChatsList({
     } catch (err) {
       console.error('Failed to delete chat:', err);
       setChats(previous);
+      setDeleteError('Failed to delete chat. Please try again.');
     }
   };
 
@@ -79,6 +83,14 @@ export function QuickChatsList({
             New Chat
           </button>
         </div>
+
+        {deleteError && (
+          <InlineError
+            message={deleteError}
+            onDismiss={() => setDeleteError(null)}
+            className="mb-4"
+          />
+        )}
 
         {/* Chats List */}
         {chats.length === 0 ? (

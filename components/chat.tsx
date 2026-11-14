@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select';
 import { Markdown } from '@/components/markdown';
 import { StagedFiles, AttachmentBadges, type AttachmentInfo } from '@/components/file-chips';
+import { InlineError } from '@/components/ui/inline-error';
 import { ChevronDown, Paperclip, Plus, ArrowUp, ArrowDown, Sparkles, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -529,7 +530,8 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       type="button"
       onClick={() => fileInputRef.current?.click()}
       disabled={!model || stagedFiles.length >= 5}
-      className="bg-[#ededed] dark:bg-neutral-800 flex items-center justify-center rounded-[100px] size-[32px] text-black dark:text-white hover:bg-[#e0e0e0] dark:hover:bg-neutral-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+      aria-label="Attach files"
+      className="bg-[#ededed] flex items-center justify-center rounded-full size-[32px] text-[#111827] hover:bg-[#e0e0e0] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       title={visionSupported ? 'Attach files or images' : 'Attach files (this model can’t read images)'}
     >
       <Plus className="size-[14px]" />
@@ -538,32 +540,33 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
 
   const modelPicker = (
     <div className="flex items-center gap-[10px]">
-      <div className="relative flex items-center gap-[4px] px-[10px] py-[6px] rounded-[100px] hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer">
-        <Sparkles className="size-[12px] text-neutral-600 dark:text-neutral-300" />
+      <div className="relative flex items-center gap-[4px] px-[10px] py-[6px] rounded-full hover:bg-neutral-100 transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-ring/50">
+        <Sparkles className="size-[12px] text-[#4b5563]" />
         <select
           value={model}
           onChange={(e) => setModel(e.target.value)}
           disabled={loadingModels || models.length === 0}
-          className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-black dark:text-white outline-none cursor-pointer disabled:opacity-50"
+          aria-label="Select AI Model"
+          className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-[#111827] outline-none cursor-pointer disabled:opacity-50"
         >
           {models.map((m) => (
-            <option key={m} value={m} className="text-black">
+            <option key={m} value={m} className="text-[#111827]">
               {m}
             </option>
           ))}
           {models.length === 0 && (
-            <option value="" className="text-black">
+            <option value="" className="text-[#111827]">
               {loadingModels ? 'Loading...' : 'No models'}
             </option>
           )}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-1 size-[10px] text-neutral-500" />
+        <ChevronDown className="pointer-events-none absolute right-1 size-[10px] text-[#6b7280]" />
       </div>
       {(modelsError || models.length === 0) && !loadingModels && (
         <button
           type="button"
           onClick={fetchModels}
-          className="text-[11px] text-amber-600 hover:underline"
+          className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           Retry
         </button>
@@ -584,7 +587,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
   };
 
   const composerContent = (
-    <div className="bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 shadow-[0px_4px_16px_rgba(0,0,0,0.03)] flex flex-col gap-[16px] min-h-[124px] items-start p-[16px] rounded-[16px] w-[768px] max-w-full justify-between transition-all mx-auto">
+    <div className="bg-white border border-neutral-200/80 shadow-[0px_4px_16px_rgba(0,0,0,0.03)] flex flex-col gap-[16px] min-h-[124px] items-start p-[16px] rounded-[16px] w-[768px] max-w-full justify-between transition-all mx-auto focus-within:ring-2 focus-within:ring-ring/50">
       <div className="flex flex-col w-full gap-2">
         <textarea
           ref={textareaRef}
@@ -606,11 +609,11 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
           }
           disabled={!model || loadingModels}
           rows={isEmpty ? 3 : 1}
-          className="w-full resize-none bg-transparent text-[14px] font-medium text-black dark:text-white placeholder:text-[#8e8e93] outline-none border-0 shadow-none focus-visible:ring-0 p-0 max-h-[300px] overflow-y-auto"
+          className="w-full resize-none bg-transparent text-[14px] font-medium text-[#111827] placeholder:text-[#6b7280] outline-none border-0 shadow-none focus-visible:ring-0 p-0 max-h-[300px] overflow-y-auto"
         />
         <StagedFiles files={stagedFiles} onRemove={removeStagedFile} />
         {uploadError && (
-          <div className="text-xs text-destructive">{uploadError}</div>
+          <InlineError message={uploadError} onDismiss={() => setUploadError(null)} />
         )}
       </div>
 
@@ -618,8 +621,8 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
         <div className="flex items-center gap-[8px]">
           {attachButton}
           {activeProjectId && (
-            <div className="bg-[#ededed] dark:bg-neutral-800 flex h-[32px] items-center px-[10px] py-[6px] rounded-[100px]">
-              <span className="text-[12px] font-medium text-[#111827] dark:text-neutral-100 whitespace-nowrap">
+            <div className="bg-[#ededed] flex h-[32px] items-center px-[10px] py-[6px] rounded-full">
+              <span className="text-[12px] font-medium text-[#111827] whitespace-nowrap">
                 {projectName || 'Project Workspace'}
               </span>
             </div>
@@ -631,7 +634,8 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
             <button
               type="button"
               onClick={() => stop()}
-              className="bg-[#0f172a] text-white flex items-center justify-center rounded-[100px] size-[36px] hover:opacity-90 active:scale-95 transition-all"
+              aria-label="Stop generating"
+              className="bg-[#111827] text-white flex items-center justify-center rounded-full size-[34px] hover:opacity-90 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               title="Stop generating"
             >
               <Square className="size-[12px]" fill="currentColor" />
@@ -640,8 +644,8 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
             <button
               type="submit"
               disabled={!hasContent || !model || creating || uploading}
-              className="bg-[#9ca3af] text-white flex items-center justify-center rounded-[100px] size-[36px] hover:bg-[#0f172a] hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              style={{ backgroundColor: (hasContent && model && !creating && !uploading) ? '#0f172a' : undefined }}
+              aria-label="Send Message"
+              className="bg-[#111827] text-white flex items-center justify-center rounded-full size-[34px] hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               title="Send Message"
             >
               <ArrowUp className="size-[14px]" />
@@ -662,12 +666,12 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
             What can I help with?
           </h1>
           {modelsError && (
-            <div className="mb-6 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-amber-600 dark:text-amber-400">
+            <div className="mb-6 rounded-[12px] border border-amber-500/20 bg-amber-500/5 p-4 text-[14px] text-amber-700">
               <div className="flex items-center gap-2 font-medium mb-1.5">
                 <span>⚠️ Ollama Connection Issue</span>
               </div>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                {modelsError}. Please make sure Ollama is running (<code>ollama serve</code>) and that you have downloaded a model (e.g. <code>ollama pull qwen3.5:latest</code>).
+              <p className="text-[#4b5563] text-[12px] leading-relaxed">
+                {modelsError} Please make sure Ollama is running (<code>ollama serve</code>) and that you have downloaded a model (e.g. <code>ollama pull qwen3.5:latest</code>).
               </p>
             </div>
           )}
@@ -714,12 +718,12 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
               </div>
             )}
             {error && (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <div className="rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] text-[#dc2626]">
                 <p className="font-medium mb-1">Failed to get a response</p>
-                <p className="text-xs text-destructive/80 leading-relaxed">
+                <p className="text-[12px] text-[#b91c1c] leading-relaxed">
                   {error.message || 'The model did not return a response. This can happen if the model is too slow, ran out of memory, or is not running.'}
                 </p>
-                <p className="text-xs text-muted-foreground mt-2">
+                <p className="text-[12px] text-[#4b5563] mt-2">
                   Try sending your message again, or switch to a smaller/faster model.
                 </p>
               </div>
@@ -732,7 +736,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
             type="button"
             onClick={scrollToBottom}
             aria-label="Jump to latest message"
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white/95 dark:bg-neutral-900/95 px-3.5 py-1.5 text-xs font-medium text-[#111827] dark:text-neutral-100 shadow-md backdrop-blur-xs hover:bg-neutral-50 dark:hover:bg-neutral-800 active:scale-95 transition-all cursor-pointer"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#111827] shadow-md backdrop-blur-xs hover:bg-neutral-50 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <ArrowDown className="size-3.5" />
             <span>Jump to latest</span>
@@ -743,9 +747,9 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       <form className={cn("shrink-0 px-4 py-3", !activeProjectId && "bg-background")} onSubmit={onSubmit}>
         <div className="mx-auto max-w-3xl">
           {modelsError && (
-            <div className="mb-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-amber-600 dark:text-amber-400">
+            <div className="mb-2 rounded-[12px] border border-amber-500/20 bg-amber-500/5 p-3 text-[12px] text-amber-700">
               <span className="font-semibold mr-1">⚠️ Connection Issue:</span>
-              <span className="text-muted-foreground">{modelsError}</span>
+              <span className="text-[#4b5563]">{modelsError}</span>
             </div>
           )}
           {composerContent}
@@ -781,7 +785,7 @@ const MessageBubble = memo(function MessageBubble({
     if (isUser) {
       return (
         <div className="flex justify-end w-full mb-2">
-          <div className="bg-gradient-to-l from-[rgba(249,241,242,0.51)] to-[#f1f6f9] p-[20px] rounded-[12px] max-w-[85%]">
+          <div className="bg-gradient-to-l from-[rgba(249,241,242,0.51)] to-[#f1f6f9] px-[16px] py-[14px] xl:p-[20px] rounded-[12px] max-w-[75%] xl:max-w-[85%]">
             {attachments && attachments.length > 0 && (
               <div className="mb-3">
                 <AttachmentBadges attachments={attachments} />
@@ -796,7 +800,7 @@ const MessageBubble = memo(function MessageBubble({
     } else {
       return (
         <div className="flex justify-start w-full">
-          <div className="p-[20px] w-full text-[16px] font-medium text-black dark:text-white tracking-[0.64px] leading-normal">
+          <div className="px-[16px] py-[14px] xl:p-[20px] w-full text-[16px] font-medium text-black dark:text-white tracking-[0.64px] leading-normal">
             {reasoning && <ThinkingBlock text={reasoning} active={isThinking} />}
             <Markdown content={text} className="text-[16px] text-black dark:text-white tracking-[0.64px] font-medium leading-[normal]" />
           </div>
@@ -811,7 +815,7 @@ const MessageBubble = memo(function MessageBubble({
       <div
         className={
           isUser
-            ? 'max-w-[85%] rounded-2xl bg-primary px-4 py-2 text-primary-foreground'
+            ? 'max-w-[75%] xl:max-w-[85%] rounded-2xl bg-primary px-4 py-2 text-primary-foreground'
             : 'max-w-[85%] rounded-2xl bg-muted px-4 py-2 text-foreground'
         }
       >

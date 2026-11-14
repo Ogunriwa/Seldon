@@ -5,7 +5,6 @@
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Search,
   PanelLeftClose,
   ChevronRight,
   ChevronDown,
@@ -14,12 +13,9 @@ import {
 import { useSidebar } from '@/lib/sidebar-context';
 import { useTabs } from '@/lib/tabs-context';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  ComingSoonDialog,
+  type ComingSoonFeature,
+} from '@/components/ui/coming-soon-dialog';
 
 // ── Side Navigation ────────────────────────────────────────────
 /*
@@ -34,7 +30,7 @@ export function SideNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { openTab } = useTabs();
-  const [comingSoonFeature, setComingSoonFeature] = useState<'Agents' | 'Playground' | 'Artifacts' | null>(null);
+  const [comingSoonFeature, setComingSoonFeature] = useState<ComingSoonFeature | null>(null);
 
   // ── Quick Chats Accordion State ──────────────────────────────
   // isChatsOpen: whether the Chats accordion is expanded.
@@ -120,18 +116,14 @@ export function SideNav() {
       className="relative flex h-full w-[196px] xl:w-[280px] shrink-0 flex-col bg-white border-r border-[rgba(0,0,0,0.12)] px-[12px] py-[16px] gap-[16px] select-none transition-all z-20"
     >
       
-      {/* Top Bar: Search & Collapse Header */}
-      <div className="flex items-center justify-between px-[16px] py-[10px]">
+      {/* Top Bar: Collapse Header */}
+      <div className="flex items-center justify-end px-[16px] py-[10px]">
         <button
-          title="Search"
-          className="text-gray-500 hover:text-black transition-colors cursor-pointer"
-        >
-          <Search className="w-[15px] h-[15px]" />
-        </button>
-        <button
+          type="button"
           onClick={toggleSidebar}
           title="Collapse Sidebar"
-          className="text-gray-500 hover:text-black transition-colors cursor-pointer"
+          aria-label="Collapse Sidebar"
+          className="text-[#6b7280] hover:text-[#111827] transition-colors cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <PanelLeftClose className="w-[15px] h-[15px]" />
         </button>
@@ -193,9 +185,9 @@ export function SideNav() {
             className="min-h-0 flex-1 overflow-y-auto pl-[28px] pr-[4px]"
           >
             {chatsStatus === 'loading' && quickChats.length === 0 ? (
-              <p className="px-[12px] py-[8px] text-[12px] text-gray-400">Loading chats…</p>
+              <p className="px-[12px] py-[8px] text-[12px] text-[#6b7280]">Loading chats…</p>
             ) : chatsStatus === 'error' ? (
-              <div className="flex items-center gap-[8px] px-[12px] py-[8px] text-[12px] text-red-500">
+              <div className="flex items-center gap-[8px] px-[12px] py-[8px] text-[12px] text-[#dc2626]">
                 <span>Couldn&apos;t load chats.</span>
                 <button
                   type="button"
@@ -203,13 +195,13 @@ export function SideNav() {
                     setChatsStatus('loading');
                     setRefreshKey((k) => k + 1);
                   }}
-                  className="underline cursor-pointer hover:text-red-700"
+                  className="underline cursor-pointer hover:text-[#b91c1c] rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   Retry
                 </button>
               </div>
             ) : quickChats.length === 0 ? (
-              <p className="px-[12px] py-[8px] text-[12px] text-gray-400">No quick chats yet</p>
+              <p className="px-[12px] py-[8px] text-[12px] text-[#6b7280]">No quick chats yet</p>
             ) : (
               <ul className="flex flex-col gap-[2px]">
                 {quickChats.map((chat) => {
@@ -222,7 +214,7 @@ export function SideNav() {
                         title={chat.title}
                         aria-current={isActive ? 'page' : undefined}
                         onClick={() => navigateTo(href, chat.title)}
-                        className={`block w-full truncate rounded-[10px] px-[12px] py-[8px] text-left text-[13px] leading-tight transition-colors cursor-pointer ${
+                        className={`block w-full truncate rounded-[10px] px-[12px] py-[8px] text-left text-[13px] leading-tight transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                           isActive
                             ? 'bg-[#F3F4F6] text-[#111827] font-medium'
                             : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'
@@ -244,41 +236,16 @@ export function SideNav() {
         <NavItem
           icon={<Settings className="w-5 h-5" />}
           label="Settings"
-          active={pathname === '/settings'}
-          onClick={() => navigateTo('/settings', 'Settings')}
+          active={false}
+          onClick={() => setComingSoonFeature('Settings')}
         />
       </div>
 
       {/* Coming Soon Modal */}
-      <Dialog
-        open={comingSoonFeature !== null}
-        onOpenChange={(open) => {
-          if (!open) setComingSoonFeature(null);
-        }}
-      >
-        <DialogContent className="max-w-sm rounded-2xl p-6 text-center sm:p-7">
-          <DialogHeader className="flex flex-col items-center gap-2">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[rgba(238,96,85,0.15)] to-[rgba(87,196,229,0.18)] text-neutral-800">
-              <span className="text-xl">✨</span>
-            </div>
-            <DialogTitle className="text-lg font-semibold text-neutral-900 text-center">
-              {comingSoonFeature ? `${comingSoonFeature} coming soon` : ''}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-neutral-500 text-center">
-              {comingSoonFeature ? `${comingSoonFeature} coming soon` : ''}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-4 flex justify-center">
-            <button
-              type="button"
-              onClick={() => setComingSoonFeature(null)}
-              className="px-5 py-2 rounded-xl bg-[#111827] text-white hover:bg-neutral-800 active:scale-95 transition-all text-xs font-medium cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ComingSoonDialog
+        feature={comingSoonFeature}
+        onClose={() => setComingSoonFeature(null)}
+      />
     </aside>
   );
 }
@@ -313,7 +280,7 @@ function NavItem({
       onClick={onClick}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
-      className={`flex items-center gap-[12px] px-[16px] py-[10px] rounded-[12px] w-full text-left transition-colors cursor-pointer select-none ${
+      className={`flex items-center gap-[12px] px-[16px] py-[10px] rounded-[12px] w-full text-left transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
         active
           ? 'bg-[#F3F4F6] text-[#111827] font-medium'
           : 'text-[#111827] hover:bg-[#F3F4F6] font-medium'

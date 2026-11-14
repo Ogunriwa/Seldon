@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Sidebar Coming Soon Modals (Agents, Playground, Artifacts)', () => {
-  test('opens and closes the Coming Soon dialog for Agents, Playground, and Artifacts', async ({ page }) => {
+test.describe('Sidebar Coming Soon Modals (Agents, Playground, Artifacts, Settings)', () => {
+  test('opens and closes the Coming Soon dialog for Agents, Playground, Artifacts, and Settings', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    const features = ['Agents', 'Playground', 'Artifacts'] as const;
+    const features = ['Agents', 'Playground', 'Artifacts', 'Settings'] as const;
 
     for (const feature of features) {
       // Click the sidebar navigation button

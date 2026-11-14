@@ -2,9 +2,10 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, ArrowUp, ChevronDown, X } from 'lucide-react';
+import { Plus, ArrowUp, ChevronDown } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
 import { StagedFiles } from '@/components/file-chips';
+import { InlineError } from '@/components/ui/inline-error';
 
 export type ThreadItem = {
   id: string;
@@ -184,6 +185,7 @@ export function ThreadsTab({
     if ((!trimmed && stagedFiles.length === 0) || !selectedModel || isSending) return;
 
     setIsSending(true);
+    setUploadError(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/threads`, {
         method: 'POST',
@@ -194,42 +196,44 @@ export function ThreadsTab({
         }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.id) {
-        let uploadedIds: string[] = [];
-        
-        if (stagedFiles.length > 0) {
-          const formData = new FormData();
-          stagedFiles.forEach((sf) => formData.append('files', sf.file));
-          formData.append('conversationId', data.id);
-          
-          const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
-          if (uploadRes.ok) {
-            const uploadData = await uploadRes.json();
-            if (uploadData.attachments) {
-              uploadedIds = uploadData.attachments.map((a: any) => a.id);
-            }
-          } else {
-            console.error('Failed to upload files to new thread');
-          }
-        }
-        
-        if (trimmed) {
-          sessionStorage.setItem(`pending_prompt_${data.id}`, trimmed);
-        }
-        if (uploadedIds.length > 0) {
-          sessionStorage.setItem(`pending_attachments_${data.id}`, JSON.stringify(uploadedIds));
-        }
-
-        openTab({
-          id: `/c/${data.id}`,
-          title: data.title,
-          href: `/c/${data.id}`,
-        });
-        router.push(`/c/${data.id}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) {
+        throw new Error(data.error || `Failed to create thread (HTTP ${res.status})`);
       }
+
+      let uploadedIds: string[] = [];
+
+      if (stagedFiles.length > 0) {
+        const formData = new FormData();
+        stagedFiles.forEach((sf) => formData.append('files', sf.file));
+        formData.append('conversationId', data.id);
+
+        const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+        const uploadData = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok) {
+          throw new Error(uploadData.error || `Failed to upload attachments (HTTP ${uploadRes.status})`);
+        }
+        if (uploadData.attachments) {
+          uploadedIds = uploadData.attachments.map((a: { id: string }) => a.id);
+        }
+      }
+
+      if (trimmed) {
+        sessionStorage.setItem(`pending_prompt_${data.id}`, trimmed);
+      }
+      if (uploadedIds.length > 0) {
+        sessionStorage.setItem(`pending_attachments_${data.id}`, JSON.stringify(uploadedIds));
+      }
+
+      openTab({
+        id: `/c/${data.id}`,
+        title: data.title,
+        href: `/c/${data.id}`,
+      });
+      router.push(`/c/${data.id}`);
     } catch (err) {
       console.error('Failed to create thread:', err);
+      setUploadError(err instanceof Error ? err.message : 'Failed to create thread.');
     } finally {
       setIsSending(false);
     }
@@ -251,11 +255,11 @@ export function ThreadsTab({
           className="flex flex-1 flex-col items-center justify-center w-full min-h-[260px] p-8 text-center select-none"
           data-node-id="860:5519"
         >
-          <div className="flex flex-col items-center max-w-sm gap-2">
-            <h4 className="text-[15px] font-medium text-neutral-800 dark:text-neutral-200">
+          <div className="flex flex-col items-center max-w-[420px] w-full gap-[8px]">
+            <h4 className="text-[18px] font-semibold text-[#111827]">
               No threads yet
             </h4>
-            <p className="text-[13px] text-neutral-400 dark:text-neutral-500 leading-relaxed">
+            <p className="text-[14px] text-[#4b5563] leading-[1.5]">
               Start a new conversation below to create the first thread for this project.
             </p>
           </div>
@@ -268,19 +272,27 @@ export function ThreadsTab({
           {sortedThreads.map((thread) => (
             <div
               key={thread.id}
+              role="button"
+              tabIndex={0}
               onClick={() => handleOpenThread(thread)}
-              className="bg-white dark:bg-neutral-900 border-[#bdbfc8] dark:border-neutral-700 border-[0.5px] border-solid drop-shadow-[0px_4px_3px_rgba(0,0,0,0.02)] flex flex-col gap-[16px] items-start p-[24px] xl:p-[16px] rounded-[16px] shrink-0 w-full cursor-pointer hover:border-neutral-400 dark:hover:border-neutral-500 transition-all select-none"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleOpenThread(thread);
+                }
+              }}
+              className="bg-white dark:bg-neutral-900 border-[#bdbfc8] dark:border-neutral-700 border-[0.5px] border-solid drop-shadow-[0px_4px_3px_rgba(0,0,0,0.02)] flex flex-col gap-[16px] items-start p-[24px] xl:p-[16px] rounded-[16px] shrink-0 w-full cursor-pointer hover:border-neutral-400 dark:hover:border-neutral-500 transition-all select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               data-name="masonry-card-1"
             >
               {/* Status & Relative Time */}
               <div className="flex items-start justify-between w-full">
                 <div className="flex gap-[6px] items-center">
                   <span className="size-[6px] rounded-full bg-[#10b981]" />
-                  <span className="text-[11px] font-normal uppercase text-[#9ca3af] leading-normal whitespace-nowrap">
+                  <span className="text-[11px] font-normal uppercase text-[#6b7280] leading-normal whitespace-nowrap">
                     {thread.status || 'Active'}
                   </span>
                 </div>
-                <span className="text-[11px] font-normal text-[#9ca3af] leading-normal whitespace-nowrap">
+                <span className="text-[11px] font-normal text-[#6b7280] leading-normal whitespace-nowrap">
                   {formatRelativeTime(thread.updatedAt)}
                 </span>
               </div>
@@ -332,16 +344,15 @@ export function ThreadsTab({
                 }
                 disabled={!selectedModel || loadingModels}
                 rows={1}
-                className="w-full resize-none bg-transparent text-[14px] font-medium text-black dark:text-white placeholder:text-[#8e8e93] outline-none"
+                className="w-full resize-none bg-transparent text-[14px] font-medium text-[#111827] dark:text-white placeholder:text-[#6b7280] outline-none"
               />
               <StagedFiles files={stagedFiles} onRemove={removeStagedFile} />
               {uploadError && (
-                <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-red-500/20 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-600 dark:text-red-400">
-                  <span>{uploadError}</span>
-                  <button type="button" onClick={() => setUploadError(null)} className="ml-auto hover:opacity-70">
-                    <X className="size-3" />
-                  </button>
-                </div>
+                <InlineError
+                  message={uploadError}
+                  onDismiss={() => setUploadError(null)}
+                  className="mt-2"
+                />
               )}
             </div>
 
@@ -362,13 +373,14 @@ export function ThreadsTab({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={!selectedModel || stagedFiles.length >= 5 || isSending}
-                  className="bg-[#ededed] dark:bg-neutral-800 flex items-center justify-center rounded-[100px] size-[32px] text-black dark:text-white hover:bg-[#e0e0e0] dark:hover:bg-neutral-700 transition-colors disabled:opacity-50 shrink-0"
+                  aria-label="Attach files"
+                  className="bg-[#ededed] dark:bg-neutral-800 flex items-center justify-center rounded-full size-[32px] text-[#111827] dark:text-white hover:bg-[#e0e0e0] dark:hover:bg-neutral-700 transition-colors disabled:opacity-50 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   title={visionSupported ? 'Attach files or images' : 'Attach files (this model can’t read images)'}
                 >
                   <Plus className="size-[14px]" />
                 </button>
 
-                <div className="bg-[#ededed] dark:bg-neutral-800 flex h-[32px] items-center px-[10px] py-[6px] rounded-[100px]">
+                <div className="bg-[#ededed] dark:bg-neutral-800 flex h-[32px] items-center px-[10px] py-[6px] rounded-full">
                   <span className="text-[12px] font-medium text-[#111827] dark:text-neutral-100 whitespace-nowrap">
                     {projectName}
                   </span>
@@ -378,33 +390,34 @@ export function ThreadsTab({
               {/* Right: Model Selector & Send Button */}
               <div className="flex items-center gap-[10px]">
                 <div
-                  className="relative flex items-center gap-[4px] px-[10px] py-[6px] rounded-[100px] hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                  className="relative flex items-center gap-[4px] px-[10px] py-[6px] rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                   title={modelsError || undefined}
                 >
                   <select
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     disabled={loadingModels || models.length === 0}
-                    className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-black dark:text-white outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label="Select model"
+                    className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-[#111827] dark:text-white outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-ring/50 rounded-[4px]"
                   >
                     {models.map((m) => (
-                      <option key={m} value={m} className="text-black">
+                      <option key={m} value={m}>
                         {m}
                       </option>
                     ))}
                     {models.length === 0 && (
-                      <option value="" className="text-black">
+                      <option value="">
                         {loadingModels ? 'Loading...' : 'No models'}
                       </option>
                     )}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-1 size-[10px] text-neutral-500" />
+                  <ChevronDown className="pointer-events-none absolute right-1 size-[10px] text-[#6b7280]" />
                 </div>
                 {(modelsError || models.length === 0) && !loadingModels && (
                   <button
                     type="button"
                     onClick={fetchModels}
-                    className="text-[11px] font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     Retry
                   </button>
@@ -413,7 +426,8 @@ export function ThreadsTab({
                 <button
                   type="submit"
                   disabled={(!message.trim() && stagedFiles.length === 0) || !selectedModel || isSending}
-                  className="bg-[#0f172a] text-white flex items-center justify-center rounded-[100px] p-[10px] hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  aria-label="Send Message"
+                  className="bg-[#111827] text-white flex items-center justify-center rounded-full size-[34px] hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   title="Send Message"
                 >
                   <ArrowUp className="size-[14px]" />

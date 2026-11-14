@@ -192,7 +192,7 @@ export function ProjectWorkspace({
             onMouseLeave={handleHoverLeave}
             title="Show Sidebar"
             aria-label="Show Sidebar"
-            className="flex size-[15px] shrink-0 items-center justify-center text-[#5f5e5b] transition-colors hover:text-black cursor-pointer"
+            className="flex size-[15px] shrink-0 items-center justify-center text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <PanelLeft className="size-[15px] stroke-[1.75]" />
           </button>
@@ -204,12 +204,12 @@ export function ProjectWorkspace({
           <div className="flex items-center gap-1.5 text-[12px] font-light leading-normal">
             <Link
               href="/projects"
-              className="text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors"
+              className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               Projects
             </Link>
-            <span className="text-neutral-400 dark:text-neutral-600">/</span>
-            <span className="text-black dark:text-neutral-100 font-normal">
+            <span className="text-[#6b7280]">/</span>
+            <span className="text-[#111827] font-normal">
               {projectName}
             </span>
           </div>
@@ -233,10 +233,10 @@ export function ProjectWorkspace({
                   onBlur={commitRename}
                   maxLength={100}
                   aria-label="Rename project title"
-                  className="w-[260px] sm:w-[360px] max-w-full rounded-[8px] border border-[#2563EB] bg-white dark:bg-neutral-900 px-[8px] py-[2px] text-[32px] font-medium leading-normal text-black dark:text-neutral-100 outline-none ring-2 ring-[#2563EB]/20"
+                  className="w-[260px] sm:w-[360px] max-w-full rounded-[8px] border border-ring bg-white px-[8px] py-[2px] text-[32px] font-medium leading-normal text-[#111827] outline-none ring-2 ring-ring/50"
                 />
               ) : (
-                <h1 className="text-[32px] font-medium leading-normal text-black dark:text-neutral-100 whitespace-nowrap">
+                <h1 className="text-[32px] font-medium leading-normal text-[#111827] whitespace-nowrap">
                   {projectName}
                 </h1>
               )}
@@ -253,7 +253,7 @@ export function ProjectWorkspace({
                 aria-label="Project options"
                 aria-haspopup="menu"
                 aria-expanded={isMenuOpen}
-                className="p-1 rounded-md text-neutral-400 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
+                className="p-1 rounded-[6px] text-[#6b7280] hover:text-[#111827] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 title="Project options"
               >
                 <MoreHorizontal className="size-[24px]" />
@@ -263,19 +263,19 @@ export function ProjectWorkspace({
               {isMenuOpen && !isEditingName && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full mt-[-18px] z-50 w-[180px] rounded-[12px] border border-[rgba(0,0,0,0.08)] dark:border-neutral-800 bg-white dark:bg-neutral-900 p-[4px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)]"
+                  className="absolute right-0 top-full mt-[-18px] z-50 w-[180px] rounded-[12px] border border-[#e5e7eb] bg-white p-[4px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)]"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={startRename}
-                    className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#111827] dark:text-neutral-100 hover:bg-[#F3F4F6] dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#111827] hover:bg-[#F3F4F6] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
-                    <Pencil className="size-[14px] text-neutral-500" />
+                    <Pencil className="size-[14px] text-[#6b7280]" />
                     <span>Rename</span>
                   </button>
 
-                  <div className="my-[4px] h-[1px] w-full bg-[rgba(0,0,0,0.06)] dark:bg-neutral-800" />
+                  <div className="my-[4px] h-[1px] w-full bg-[#e5e7eb]" />
 
                   <button
                     type="button"
@@ -284,9 +284,9 @@ export function ProjectWorkspace({
                       setIsMenuOpen(false);
                       setIsDeleteConfirmOpen(true);
                     }}
-                    className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#DC2626] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                    className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#dc2626] hover:bg-red-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
-                    <Trash2 className="size-[14px] text-[#DC2626]" />
+                    <Trash2 className="size-[14px] text-[#dc2626]" />
                     <span>Delete</span>
                   </button>
                 </div>
@@ -297,15 +297,15 @@ export function ProjectWorkspace({
           {/* Description Row (Figma Node 687:1555 / 687:1556) */}
           <div className="flex items-start px-[10px] w-full shrink-0">
             {project.description ? (
-              <p className="max-w-[896px] text-[14px] font-normal leading-[1.6] tracking-[0.2px] text-black dark:text-neutral-300 line-clamp-2 xl:line-clamp-none">
+              <p className="max-w-[896px] text-[14px] font-normal leading-[1.6] tracking-[0.2px] text-[#111827] line-clamp-2 xl:line-clamp-none">
                 {project.description}
               </p>
             ) : project.instructions ? (
-              <p className="max-w-[896px] text-[14px] font-normal leading-[1.6] tracking-[0.2px] text-black dark:text-neutral-300 line-clamp-2 xl:line-clamp-none">
+              <p className="max-w-[896px] text-[14px] font-normal leading-[1.6] tracking-[0.2px] text-[#111827] line-clamp-2 xl:line-clamp-none">
                 {project.instructions}
               </p>
             ) : (
-              <p className="text-[14px] font-normal text-neutral-400 dark:text-neutral-500 italic">
+              <p className="text-[14px] font-normal text-[#6b7280] italic">
                 No description provided
               </p>
             )}
@@ -315,7 +315,7 @@ export function ProjectWorkspace({
         {/* 3. Project Tabs Bar & Viewport (Figma Node 687:1557 / 687:2112) */}
         <div className="flex flex-1 flex-col items-start pt-[5px] px-[5px] rounded-[20px] w-full h-full min-h-0">
           {/* Tab Strip */}
-          <div className="border-b-[0.5px] border-[rgba(0,0,0,0.22)] dark:border-neutral-800 flex items-start pt-[10px] w-full overflow-x-auto no-scrollbar select-none shrink-0">
+          <div className="border-b-[0.5px] border-[rgba(0,0,0,0.22)] flex items-start pt-[10px] w-full overflow-x-auto no-scrollbar select-none shrink-0">
             {TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -323,10 +323,10 @@ export function ProjectWorkspace({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center justify-center px-[15px] py-[10px] text-[14px] transition-all cursor-pointer ${
+                  className={`relative flex items-center justify-center px-[15px] py-[10px] text-[14px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                     isActive
-                      ? 'bg-white dark:bg-neutral-900 rounded-tl-[17px] rounded-tr-[17px] font-normal text-black dark:text-white'
-                      : 'font-medium text-[#999999] dark:text-neutral-400 hover:text-black dark:hover:text-neutral-200'
+                      ? 'bg-white rounded-tl-[16px] rounded-tr-[16px] font-normal text-[#111827]'
+                      : 'font-medium text-[#6b7280] hover:text-[#111827]'
                   }`}
                 >
                   <span className="whitespace-nowrap">{tab.label}</span>
@@ -378,25 +378,25 @@ export function ProjectWorkspace({
 
       {/* Delete Project Confirmation Dialog */}
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
-        <DialogContent className="max-w-sm rounded-2xl p-6 sm:p-7">
-          <DialogHeader className="flex flex-col gap-1.5 text-left">
-            <DialogTitle className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+        <DialogContent className="max-w-sm rounded-[16px] p-[24px]">
+          <DialogHeader className="flex flex-col gap-[8px] text-left">
+            <DialogTitle className="text-[18px] font-semibold text-[#111827]">
               Delete project?
             </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-neutral-500">
+            <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563]">
               This will permanently delete{' '}
-              <span className="font-medium text-neutral-700 dark:text-neutral-300">
+              <span className="font-medium text-[#111827]">
                 &ldquo;{projectName}&rdquo;
               </span>{' '}
               along with all of its threads, library files, and memories. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex items-center justify-end gap-2">
+          <div className="mt-[16px] flex items-center justify-end gap-[8px]">
             <button
               type="button"
               disabled={isDeleting}
               onClick={() => setIsDeleteConfirmOpen(false)}
-              className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-4 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-50"
+              className="rounded-[8px] border border-[#e5e7eb] px-[16px] py-[8px] text-[13px] font-medium text-[#4b5563] hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               Cancel
             </button>
@@ -404,7 +404,7 @@ export function ProjectWorkspace({
               type="button"
               disabled={isDeleting}
               onClick={handleConfirmDelete}
-              className="rounded-xl bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-red-700 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              className="rounded-[8px] bg-[#dc2626] px-[16px] py-[8px] text-[13px] font-medium text-white hover:bg-red-700 active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {isDeleting ? 'Deleting…' : 'Delete'}
             </button>

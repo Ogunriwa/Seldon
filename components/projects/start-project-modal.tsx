@@ -2,14 +2,14 @@
 
 import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, FolderUp, UploadCloud } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Switch } from '@/components/ui/switch';
+import { InlineError } from '@/components/ui/inline-error';
 import { useTabs } from '@/lib/tabs-context';
 
 export function StartProjectModal({
@@ -27,8 +27,8 @@ export function StartProjectModal({
   const [description, setDescription] = useState('');
   const [instructions, setInstructions] = useState('');
   const [files, setFiles] = useState<File[]>([]);
-  const [hasLocation, setHasLocation] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // ── Hooks ──────────────────────────────────────────
@@ -48,6 +48,7 @@ export function StartProjectModal({
     if (!trimmedName || isSubmitting) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       // → POST /api/projects — handled by app/api/projects/route.ts
       const res = await fetch('/api/projects', {
@@ -61,41 +62,50 @@ export function StartProjectModal({
         }),
       });
 
-      const data = await res.json();
-      if (res.ok && data.id) {
-        // If files were selected, upload them to this project's library
-        if (files.length > 0) {
-          for (const f of files) {
-            const formData = new FormData();
-            formData.append('file', f);
-            formData.append('type', 'reference');
-            // → POST /api/projects/[id]/libraries — handled by app/api/projects/[id]/libraries/route.ts
-            await fetch(`/api/projects/${data.id}/libraries`, {
-              method: 'POST',
-              body: formData,
-            });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) {
+        throw new Error(data.error || `Failed to create project (HTTP ${res.status})`);
+      }
+
+      // If files were selected, upload them to this project's library
+      if (files.length > 0) {
+        for (const f of files) {
+          const formData = new FormData();
+          formData.append('file', f);
+          formData.append('type', 'reference');
+          // → POST /api/projects/[id]/libraries — handled by app/api/projects/[id]/libraries/route.ts
+          const uploadRes = await fetch(`/api/projects/${data.id}/libraries`, {
+            method: 'POST',
+            body: formData,
+          });
+          if (!uploadRes.ok) {
+            const errData = await uploadRes.json().catch(() => ({}));
+            throw new Error(
+              errData.error || `Project created, but failed to upload "${f.name}" (HTTP ${uploadRes.status})`
+            );
           }
         }
-
-        onClose();
-        setName('');
-        setDescription('');
-        setInstructions('');
-        setFiles([]);
-
-        if (onProjectCreated) {
-          onProjectCreated(data);
-        }
-
-        openTab({
-          id: `/projects/${data.id}`,
-          title: data.name,
-          href: `/projects/${data.id}`,
-        });
-        router.push(`/projects/${data.id}`);
       }
+
+      onClose();
+      setName('');
+      setDescription('');
+      setInstructions('');
+      setFiles([]);
+
+      if (onProjectCreated) {
+        onProjectCreated(data);
+      }
+
+      openTab({
+        id: `/projects/${data.id}`,
+        title: data.name,
+        href: `/projects/${data.id}`,
+      });
+      router.push(`/projects/${data.id}`);
     } catch (err) {
       console.error('Failed to create project:', err);
+      setSubmitError(err instanceof Error ? err.message : 'Failed to create project');
     } finally {
       setIsSubmitting(false);
     }
@@ -157,7 +167,7 @@ export function StartProjectModal({
               rows={4}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              placeholder="Project-level rules inherited by all agents and threads..."
+              placeholder="Project-level rules inherited by every thread in this project..."
               className="w-full resize-none rounded-xl border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
             />
           </div>
@@ -177,7 +187,7 @@ export function StartProjectModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border/80 bg-background text-xs font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border/80 bg-background text-xs font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <Plus className="h-3.5 w-3.5" />
               {files.length > 0
@@ -186,27 +196,12 @@ export function StartProjectModal({
             </button>
           </div>
 
-          {/* Choose Project Location (Paused) */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                Choose Project Location
-              </label>
-              <Switch
-                checked={hasLocation}
-                onCheckedChange={(c) => setHasLocation(c)}
-              />
-            </div>
-            <div className="relative flex items-center">
-              <input
-                type="text"
-                disabled={!hasLocation}
-                placeholder="Select a folder..."
-                className="h-11 w-full rounded-xl border border-border/80 bg-background pr-10 pl-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none disabled:opacity-50"
-              />
-              <FolderUp className="pointer-events-none absolute right-3.5 h-4 w-4 text-muted-foreground" />
-            </div>
-          </div>
+          {submitError && (
+            <InlineError
+              message={submitError}
+              onDismiss={() => setSubmitError(null)}
+            />
+          )}
 
           {/* Submit Action (Figma Node 722:2316) */}
           <div className="mt-2 flex justify-end">

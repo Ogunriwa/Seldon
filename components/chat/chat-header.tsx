@@ -3,8 +3,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, PanelLeft, Pencil, Trash2 } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
+import { useSidebar } from '@/lib/sidebar-context';
 import {
   Dialog,
   DialogContent,
@@ -40,6 +41,7 @@ export function ChatHeader({
 
   const router = useRouter();
   const { renameTab, closeTab } = useTabs();
+  const { isOpen, toggleSidebar, handleHoverEnter, handleHoverLeave } = useSidebar();
   const tabHref = `/c/${conversationId}`;
 
   // Sync initial and updated title into the global workspace tab bar (fixes generic "Chat" tab after page reload)
@@ -165,20 +167,33 @@ export function ChatHeader({
   };
 
   return (
-    <header className="flex items-center px-[16px] py-[14px] w-full shrink-0 select-none">
-      <div className="flex items-center gap-[6px] min-w-0">
+    <header className="flex items-center gap-[10px] px-[16px] py-[14px] w-full shrink-0 select-none">
+      {!isOpen && (
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          onMouseEnter={handleHoverEnter}
+          onMouseLeave={handleHoverLeave}
+          title="Show Sidebar"
+          aria-label="Show Sidebar"
+          className="flex size-[15px] shrink-0 items-center justify-center rounded-[4px] text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <PanelLeft className="size-[15px] stroke-[1.75]" />
+        </button>
+      )}
+      <div className="flex flex-1 items-center gap-[6px] min-w-0">
         {projectId && (
-          <div className="flex items-center gap-[6px] shrink-0">
+          <div className="flex items-center gap-[6px] shrink-0 max-w-[45%]">
             <Link
               href={`/projects/${projectId}`}
-              className="flex items-center gap-[8px] hover:opacity-80 transition-opacity"
+              className="flex items-center gap-[8px] min-w-0 rounded-[6px] hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <ProjectBindersIcon />
-              <span className="font-normal text-[14px] text-black dark:text-white whitespace-nowrap">
+              <span className="truncate font-normal text-[14px] text-[#111827]">
                 {projectName || 'Project'}
               </span>
             </Link>
-            <span className="text-[14px] text-neutral-400 px-[2px]">/</span>
+            <span className="text-[14px] text-[#6b7280] px-[2px] shrink-0">/</span>
           </div>
         )}
 
@@ -194,7 +209,7 @@ export function ChatHeader({
               onBlur={commitRename}
               maxLength={200}
               aria-label="Rename chat title"
-              className="w-[280px] sm:w-[360px] max-w-full rounded-[6px] border border-[#2563EB] bg-white dark:bg-neutral-900 px-[8px] py-[3px] text-[14px] font-medium text-[#111827] dark:text-white outline-none ring-2 ring-[#2563EB]/20"
+              className="w-[240px] sm:w-[320px] xl:w-[360px] max-w-full rounded-[6px] border border-[#2563EB] bg-white px-[8px] py-[3px] text-[14px] font-medium text-[#111827] outline-none ring-2 ring-[#2563EB]/20"
             />
           ) : (
             <button
@@ -203,13 +218,13 @@ export function ChatHeader({
               aria-haspopup="menu"
               aria-expanded={isMenuOpen}
               title={title}
-              className="group flex items-center gap-[6px] rounded-[8px] px-[8px] py-[4px] text-left hover:bg-[#F3F4F6] dark:hover:bg-neutral-800 transition-colors cursor-pointer max-w-[360px] sm:max-w-[480px]"
+              className="group flex min-w-0 max-w-full xl:max-w-[480px] items-center gap-[6px] rounded-[8px] px-[8px] py-[4px] text-left hover:bg-[#F3F4F6] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <span className="truncate text-[14px] font-medium text-[#111827] dark:text-neutral-100">
+              <span className="truncate text-[14px] font-medium text-[#111827]">
                 {title}
               </span>
               <ChevronDown
-                className={`size-[14px] shrink-0 text-neutral-500 group-hover:text-[#111827] dark:group-hover:text-white transition-transform duration-150 ${
+                className={`size-[14px] shrink-0 text-[#6b7280] group-hover:text-[#111827] transition-transform duration-150 ${
                   isMenuOpen ? 'rotate-180' : ''
                 }`}
               />
@@ -220,19 +235,19 @@ export function ChatHeader({
           {isMenuOpen && !isEditing && (
             <div
               role="menu"
-              className="absolute left-0 top-full mt-[6px] z-50 w-[180px] rounded-[12px] border border-[rgba(0,0,0,0.08)] dark:border-neutral-800 bg-white dark:bg-neutral-900 p-[4px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)]"
+              className="absolute left-0 top-full mt-[6px] z-50 w-[180px] rounded-[12px] border border-[rgba(0,0,0,0.08)] bg-white p-[4px] shadow-[0px_8px_24px_rgba(0,0,0,0.12)]"
             >
               <button
                 type="button"
                 role="menuitem"
                 onClick={startRename}
-                className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#111827] dark:text-neutral-100 hover:bg-[#F3F4F6] dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#111827] hover:bg-[#F3F4F6] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <Pencil className="size-[14px] text-neutral-500" />
+                <Pencil className="size-[14px] text-[#6b7280]" />
                 <span>Rename</span>
               </button>
 
-              <div className="my-[4px] h-[1px] w-full bg-[rgba(0,0,0,0.06)] dark:bg-neutral-800" />
+              <div className="my-[4px] h-[1px] w-full bg-[rgba(0,0,0,0.06)]" />
 
               <button
                 type="button"
@@ -241,7 +256,7 @@ export function ChatHeader({
                   setIsMenuOpen(false);
                   setIsDeleteConfirmOpen(true);
                 }}
-                className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#DC2626] hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#DC2626] hover:bg-red-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 <Trash2 className="size-[14px] text-[#DC2626]" />
                 <span>Delete</span>
@@ -253,21 +268,21 @@ export function ChatHeader({
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
-        <DialogContent className="max-w-sm rounded-2xl p-6 sm:p-7">
-          <DialogHeader className="flex flex-col gap-1.5 text-left">
-            <DialogTitle className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+        <DialogContent className="sm:max-w-[400px] rounded-[16px] p-[24px]">
+          <DialogHeader className="flex flex-col gap-[8px] text-left">
+            <DialogTitle className="text-[18px] font-semibold text-[#111827]">
               Delete chat?
             </DialogTitle>
-            <DialogDescription className="text-xs leading-relaxed text-neutral-500">
-              This will permanently delete <span className="font-medium text-neutral-700 dark:text-neutral-300">&ldquo;{title}&rdquo;</span> and all of its messages.
+            <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563]">
+              This will permanently delete <span className="font-medium text-[#111827]">&ldquo;{title}&rdquo;</span> and all of its messages.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-5 flex items-center justify-end gap-2">
+          <div className="mt-[20px] flex items-center justify-end gap-[8px]">
             <button
               type="button"
               disabled={isDeleting}
               onClick={() => setIsDeleteConfirmOpen(false)}
-              className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-4 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer disabled:opacity-50"
+              className="rounded-[8px] border border-[#e5e7eb] px-[16px] py-[8px] text-[13px] font-medium text-[#374151] hover:bg-[#f3f4f6] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               Cancel
             </button>
@@ -275,7 +290,7 @@ export function ChatHeader({
               type="button"
               disabled={isDeleting}
               onClick={handleConfirmDelete}
-              className="rounded-xl bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-red-700 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
+              className="rounded-[8px] bg-[#dc2626] px-[16px] py-[8px] text-[13px] font-medium text-white hover:bg-[#b91c1c] active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               {isDeleting ? 'Deleting…' : 'Delete'}
             </button>

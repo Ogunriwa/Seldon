@@ -256,8 +256,9 @@ export function ProjectsDashboard({
 
           <div className="flex items-center justify-end py-[24px] shrink-0">
             <button
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-[8px] rounded-[8px] bg-black dark:bg-neutral-100 px-[16px] py-[10px] text-[14px] font-medium text-white dark:text-neutral-900 transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer select-none shadow-sm"
+              className="inline-flex items-center gap-[8px] rounded-[8px] bg-[#111827] px-[16px] py-[10px] text-[14px] font-medium text-white transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer select-none shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <span className="text-[16px] leading-none">+</span>
               <span>New Project</span>
@@ -267,11 +268,11 @@ export function ProjectsDashboard({
 
         {projects.length === 0 ? (
           /* Empty State (Figma Node 652:1217) */
-          <div className="flex flex-1 flex-col gap-[16px] items-center justify-center py-28 text-center w-full select-none">
-            <h2 className="text-[20px] font-medium leading-normal text-[#111827] dark:text-neutral-100">
+          <div className="flex flex-1 flex-col gap-[8px] items-center justify-center py-28 text-center w-full select-none">
+            <h2 className="text-[18px] font-semibold leading-normal text-[#111827]">
               No projects yet
             </h2>
-            <div className="text-[14px] font-normal leading-[1.5] text-[#6b7280] dark:text-neutral-400">
+            <div className="text-[14px] font-normal leading-[1.5] text-[#4b5563] max-w-[420px] w-full">
               <p className="m-0">Create your first project to get started.</p>
               <p className="m-0">Projects help you organize files, instructions, and chats.</p>
             </div>
@@ -280,10 +281,19 @@ export function ProjectsDashboard({
           /* Recents Frame (Figma Node 652:879 / 859:2610 / 870:2736) */
           <div className="flex flex-col gap-[20px] items-start px-[10px] py-[20px] w-full shrink-0">
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={isRecentsOpen}
               onClick={() => setIsRecentsOpen(!isRecentsOpen)}
-              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsRecentsOpen((prev) => !prev);
+                }
+              }}
+              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <h2 className="text-[20px] font-medium text-black dark:text-neutral-100">
+              <h2 className="text-[20px] font-medium text-[#111827] dark:text-neutral-100">
                 Recents
               </h2>
               <WideChevron isOpen={isRecentsOpen} />
@@ -309,10 +319,19 @@ export function ProjectsDashboard({
         <div className="w-full flex items-start pl-[10px] pr-[20px] pt-[10px]">
           <div className="flex flex-1 flex-col gap-[20px] items-start px-[10px] w-full">
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={isAllProjectsOpen}
               onClick={() => setIsAllProjectsOpen(!isAllProjectsOpen)}
-              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setIsAllProjectsOpen((prev) => !prev);
+                }
+              }}
+              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <h2 className="text-[20px] font-medium text-black dark:text-neutral-100">
+              <h2 className="text-[20px] font-medium text-[#111827] dark:text-neutral-100">
                 All Projects
               </h2>
               <WideChevron isOpen={isAllProjectsOpen} />

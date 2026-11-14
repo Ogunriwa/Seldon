@@ -34,7 +34,7 @@ export function TabBar() {
   // ── Render Tab Strip ──────────────────────────────────────────
   return (
     <div className="flex h-[50px] w-full shrink-0 items-end bg-gradient-to-r from-[#f9f1f2] to-[#f1f6f9] px-[12px] select-none z-30">
-      <div className="flex items-end gap-[8px] h-full pl-[12px] overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label="Open workspaces" className="flex items-end gap-[8px] h-full pl-[12px] overflow-x-auto no-scrollbar">
         {/* Render each tab based on its state/type */}
         {tabs.map((tab) => {
           const isActive = activeTabId === tab.id;
@@ -44,15 +44,19 @@ export function TabBar() {
             return (
               <button
                 key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label="Home"
                 onClick={() => {
                   setActiveTabId('home');
                   router.push('/');
                 }}
                 title="Home"
-                className={`flex items-center justify-center px-[20px] py-[10px] rounded-tl-[12px] rounded-tr-[12px] transition-all cursor-pointer ${
+                className={`flex items-center justify-center px-[20px] py-[10px] rounded-tl-[12px] rounded-tr-[12px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                   isActive
-                    ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-gray-900'
-                    : 'bg-[#d1d5db]/80 text-[#6b7280] hover:bg-white/80'
+                    ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-[#111827]'
+                    : 'bg-[#d1d5db]/80 text-[#374151] hover:bg-white/80'
                 }`}
               >
                 <Home className="w-5 h-5" />
@@ -64,14 +68,24 @@ export function TabBar() {
           return (
             <div
               key={tab.id}
+              role="tab"
+              tabIndex={0}
+              aria-selected={isActive}
               onClick={() => {
                 setActiveTabId(tab.id);
                 router.push(tab.href);
               }}
-              className={`flex items-center gap-[10px] px-[20px] py-[8px] rounded-tl-[10px] rounded-tr-[10px] cursor-pointer transition-all ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveTabId(tab.id);
+                  router.push(tab.href);
+                }
+              }}
+              className={`flex items-center gap-[10px] px-[20px] py-[8px] rounded-tl-[10px] rounded-tr-[10px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                 isActive
-                  ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-black'
-                  : 'bg-[#d1d5db]/80 text-[#6b7280] hover:bg-[#d1d5db]'
+                  ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-[#111827]'
+                  : 'bg-[#d1d5db]/80 text-[#374151] hover:bg-[#d1d5db]'
               }`}
             >
               <span className="text-[13px] font-medium truncate max-w-[160px]">
@@ -83,7 +97,8 @@ export function TabBar() {
                   e.stopPropagation();
                   closeTab(tab.id, e);
                 }}
-                className="text-[#9ca3af] hover:text-black transition-colors rounded p-0.5"
+                aria-label={`Close ${tab.title} tab`}
+                className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[4px] p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 title="Close tab"
               >
                 <X className="w-3.5 h-3.5" />
@@ -94,11 +109,13 @@ export function TabBar() {
 
         {/* ── New Tab Button ──────────────────────────────────────── */}
         <button
+          type="button"
           onClick={handleNewTab}
           title="New Tab"
-          className="p-[12px] flex items-center justify-center text-[#6b7280] hover:text-black transition-colors cursor-pointer"
+          aria-label="New Tab"
+          className="p-[12px] flex items-center justify-center rounded-[8px] text-[#4b5563] hover:text-[#111827] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <span className="text-base font-medium leading-none">+</span>
+          <Plus className="w-4 h-4" />
         </button>
       </div>
     </div>
