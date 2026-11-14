@@ -17,6 +17,13 @@ import { eq, desc } from 'drizzle-orm';
 import { generateId } from 'ai';
 import { z } from 'zod';
 import { extractText } from '@/lib/extract';
+import {
+  MAX_FILE_SIZE_BYTES,
+  MAX_FILE_SIZE_LABEL,
+  MAX_SINGLE_FILE_REQUEST_BYTES,
+  formatMegabytes,
+  getContentLength,
+} from '@/lib/upload-limits';
 
 // ── GET: List Library Items ─────────────────────────────────────────────────
 /* 
@@ -62,7 +69,26 @@ export async function POST(
   // ── Handling Multipart Form (File Uploads) ──
   // Check if multipart form upload or JSON (e.g. web link or text reference)
   if (contentType.includes('multipart/form-data')) {
-    const formData = await req.formData();
+    // Guard 1: reject oversized bodies from Content-Length BEFORE parsing.
+    // This route takes one file per request, so a body far beyond one
+    // file's limit can't be valid, and parsing it would only waste memory.
+    const contentLength = getContentLength(req);
+    if (contentLength !== null && contentLength > MAX_SINGLE_FILE_REQUEST_BYTES) {
+      return Response.json(
+        { error: `File exceeds the ${MAX_FILE_SIZE_LABEL} limit (${formatMegabytes(contentLength)})` },
+        { status: 413 },
+      );
+    }
+
+    // Guard 2: a malformed or truncated multipart body makes formData()
+    // throw. Return 400 instead of letting it surface as an HTTP 500.
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch (err) {
+      console.error('Library upload: failed to parse form data:', err);
+      return Response.json({ error: 'Invalid or incomplete file upload' }, { status: 400 });
+    }
     const file = formData.get('file') as File | null;
     const type = (formData.get('type') as 'reference' | 'artifact' | 'weblink') || 'reference';
     const addedBy = (formData.get('addedBy') as string) || 'User';
@@ -71,11 +97,10 @@ export async function POST(
       return Response.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    // Guard: reject files larger than 10 MB before reading into memory
-    const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-    if (file.size > MAX_FILE_SIZE) {
+    // Guard 3: exact per-file check (covers requests without Content-Length)
+    if (file.size > MAX_FILE_SIZE_BYTES) {
       return Response.json(
-        { error: `File exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB)` },
+        { error: `File exceeds the ${MAX_FILE_SIZE_LABEL} limit (${formatMegabytes(file.size)})` },
         { status: 413 },
       );
     }

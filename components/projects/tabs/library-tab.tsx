@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { InlineError } from '@/components/ui/inline-error';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL } from '@/lib/upload-limits';
 
 // ── Types ────────────────────────────────────────────────────────────────
 export type LibraryFile = {
@@ -240,8 +241,6 @@ const UnknownDocIcon = () => (
 // ── Components ───────────────────────────────────────────────────────────
 
 // ── Upload Limits ────────────────────────────────────────────────────────
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
-const MAX_FILE_SIZE_LABEL = '10 MB';
 const MAX_LIBRARY_FILES = 30;
 
 // ── Cloud Upload Icon ────────────────────────────────────────────────────

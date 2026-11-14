@@ -20,13 +20,20 @@ import { eq } from 'drizzle-orm';
 import { generateId } from 'ai';
 import { z } from 'zod';
 import { extractText } from '@/lib/extract';
+import {
+  MAX_FILE_SIZE_BYTES as MAX_FILE_SIZE,
+  MAX_FILE_SIZE_LABEL,
+  MAX_FILES_PER_UPLOAD as MAX_FILES,
+  MAX_REQUEST_BODY_BYTES,
+  formatMegabytes,
+  getContentLength,
+} from '@/lib/upload-limits';
 
 import path from 'path';
 import fs from 'fs';
 
-// ── Upload Limits & File Type Configuration ──────────────────────────────
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_FILES = 5;
+// ── File Type Configuration ──────────────────────────────────────────────
+// Size/count limits live in lib/upload-limits.ts (shared with next.config.ts).
 
 const uploadFieldsSchema = z.object({
   conversationId: z.string().trim().min(1, 'conversationId is required').max(128),
@@ -98,12 +105,24 @@ function getSafeImageExtension(mediaType: string, filename: string): string {
 }
 
 export async function POST(req: Request) {
+  // Reject bodies larger than a full batch (MAX_FILES × MAX_FILE_SIZE) before
+  // parsing; such a body can't be a valid upload and would arrive truncated.
+  const contentLength = getContentLength(req);
+  if (contentLength !== null && contentLength > MAX_REQUEST_BODY_BYTES) {
+    return Response.json(
+      {
+        error: `Upload too large (${formatMegabytes(contentLength)}). Maximum is ${MAX_FILES} files of ${MAX_FILE_SIZE_LABEL} each.`,
+      },
+      { status: 413 },
+    );
+  }
+
   let formData: FormData;
   try {
     formData = await req.formData();
   } catch {
     return Response.json(
-      { error: 'Invalid form data' },
+      { error: 'Invalid or incomplete form data' },
       { status: 400 },
     );
   }
@@ -184,7 +203,7 @@ export async function POST(req: Request) {
         extractedText: null,
         data: null,
         filePath: null,
-        error: `File too large (${(sizeBytes / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.`,
+        error: `File too large (${formatMegabytes(sizeBytes)}). Maximum is ${MAX_FILE_SIZE_LABEL}.`,
       });
       continue;
     }
