@@ -54,3 +54,6 @@ coverage/
 
 # logs (catch-all)
 *.log
+
+# local agent instructions (kept on disk, not tracked)
+/CLAUDE.md
