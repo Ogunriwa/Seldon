@@ -3,6 +3,7 @@
 import { db } from '@/lib/db/client';
 import { projects, conversations } from '@/lib/db/schema';
 import { desc, sql } from 'drizzle-orm';
+import { connection } from 'next/server';
 import { ProjectsDashboard } from '@/components/projects/projects-dashboard';
 
 // ── Projects Dashboard Page ─────────────────────────────────────
@@ -12,6 +13,11 @@ import { ProjectsDashboard } from '@/components/projects/projects-dashboard';
  * and passes the hydrated list down to the client dashboard component.
  */
 export default async function ProjectsPage() {
+  // Render on every request. Without this, `next build` prerenders the page
+  // and production serves the build-time project list forever (SQLite reads
+  // don't signal dynamic rendering the way cookies()/headers() do).
+  await connection();
+
   // Query all projects, calculating relational counts using subqueries
   const rows = await db
     .select({
