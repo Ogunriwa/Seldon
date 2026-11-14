@@ -173,7 +173,7 @@ export function ChatHeader({
           onMouseLeave={handleHoverLeave}
           title="Show Sidebar"
           aria-label="Show Sidebar"
-          className="flex size-[15px] shrink-0 items-center justify-center rounded-[4px] text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex size-[15px] shrink-0 items-center justify-center rounded-[6px] text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <PanelLeft className="size-[15px] stroke-[1.75]" />
         </button>

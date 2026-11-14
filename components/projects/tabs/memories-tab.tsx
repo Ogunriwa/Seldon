@@ -202,9 +202,9 @@ export function MemoriesTab({
   const limitDisplay = `${Math.round(tokenLimit / 1000)}K`;
 
   return (
-    <div className="bg-white dark:bg-neutral-900 rounded-[17px] flex flex-col items-start relative size-full">
+    <div className="bg-white dark:bg-neutral-900 rounded-[16px] flex flex-col items-start relative size-full">
       {/* Header */}
-      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[10px] xl:pb-[20px] pt-[40px] px-[20px] xl:px-[24px] w-full shrink-0 rounded-t-[17px]">
+      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[10px] xl:pb-[20px] pt-[40px] px-[20px] xl:px-[24px] w-full shrink-0 rounded-t-[16px]">
         <div className="flex flex-col gap-[6px] items-start shrink-0">
           <p className="font-medium xl:font-bold text-[#111827] dark:text-white text-[16px] xl:text-[20px] m-0">
             Project Memories
@@ -237,7 +237,7 @@ export function MemoriesTab({
         {isCreating && (
           <div className="w-full flex-shrink-0">
             <div className="rounded-[12px] p-[0.75px] bg-gradient-to-br from-[#EE6055] to-[#57C4E5] w-full flex flex-col drop-shadow-[0px_4px_4px_rgba(0,0,0,0.04)]">
-              <div className="bg-white dark:bg-neutral-900 rounded-[11.25px] flex flex-col gap-[16px] items-start p-[20px] w-full">
+              <div className="bg-white dark:bg-neutral-900 rounded-[12px] flex flex-col gap-[16px] items-start p-[20px] w-full">
                 <div className="flex items-start w-full">
                   <textarea
                     value={draftContent}
@@ -300,7 +300,7 @@ export function MemoriesTab({
                 return (
                   <div key={memory.id} className="w-full flex-shrink-0">
                     <div className="rounded-[12px] p-[0.75px] bg-gradient-to-br from-[#EE6055] to-[#57C4E5] w-full flex flex-col drop-shadow-[0px_4px_4px_rgba(0,0,0,0.04)]">
-                      <div className="bg-white dark:bg-neutral-900 rounded-[11.25px] flex flex-col gap-[16px] items-start p-[20px] w-full">
+                      <div className="bg-white dark:bg-neutral-900 rounded-[12px] flex flex-col gap-[16px] items-start p-[20px] w-full">
                         <div className="flex items-start w-full">
                           <textarea
                             value={draftContent}
@@ -352,7 +352,7 @@ export function MemoriesTab({
                       onClick={() => handleTogglePin(memory)}
                       aria-label={memory.isPinned ? 'Unpin memory' : 'Pin memory'}
                       title={memory.isPinned ? 'Unpin memory' : 'Pin memory'}
-                      className="group/pin flex flex-col items-center justify-center p-[3px] shrink-0 w-full rounded-[4px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="group/pin flex flex-col items-center justify-center p-[3px] shrink-0 w-full rounded-[6px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       <PinIcon active={memory.isPinned} />
                     </button>

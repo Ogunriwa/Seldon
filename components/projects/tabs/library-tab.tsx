@@ -465,7 +465,7 @@ export function LibraryTab({
   };
 
   return (
-    <div className="bg-white dark:bg-neutral-900 rounded-[17px] flex flex-col items-start relative size-full">
+    <div className="bg-white dark:bg-neutral-900 rounded-[16px] flex flex-col items-start relative size-full">
       <input
         type="file"
         multiple
@@ -474,7 +474,7 @@ export function LibraryTab({
         className="hidden"
       />
       {/* Header */}
-      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[10px] xl:pb-[20px] pt-[40px] px-[20px] xl:px-[24px] w-full shrink-0 rounded-t-[17px]">
+      <div className="bg-white dark:bg-neutral-900 flex items-center justify-between pb-[10px] xl:pb-[20px] pt-[40px] px-[20px] xl:px-[24px] w-full shrink-0 rounded-t-[16px]">
         <div className="flex flex-col gap-[6px] items-start shrink-0">
           <p className="font-medium xl:font-bold text-[#111827] dark:text-white text-[16px] xl:text-[20px] m-0">
             Project Library
@@ -558,7 +558,7 @@ export function LibraryTab({
                       checked={file.includeInContext}
                       onChange={() => handleToggleContext(file)}
                       aria-label={`Include ${file.filename} in project context`}
-                      className="w-[16px] h-[16px] rounded-[4px] border-[#d1d5db] dark:border-neutral-600 text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
+                      className="w-[16px] h-[16px] rounded-[6px] border-[#d1d5db] dark:border-neutral-600 text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer"
                     />
                   </div>
 

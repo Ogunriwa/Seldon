@@ -121,7 +121,7 @@ export function StartProjectModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl rounded-2xl p-6 sm:p-8">
+      <DialogContent className="max-w-xl rounded-[16px] p-6 sm:p-8">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold tracking-tight">
             Start a project
@@ -140,7 +140,7 @@ export function StartProjectModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Machine Learning"
-              className="h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
+              className="h-11 w-full rounded-[12px] border border-border/80 bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
             />
           </div>
 
@@ -154,7 +154,7 @@ export function StartProjectModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief description of what this project accomplishes..."
-              className="w-full resize-none rounded-xl border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
+              className="w-full resize-none rounded-[12px] border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
             />
           </div>
 
@@ -168,7 +168,7 @@ export function StartProjectModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="Project-level rules inherited by every thread in this project..."
-              className="w-full resize-none rounded-xl border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
+              className="w-full resize-none rounded-[12px] border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-ring"
             />
           </div>
 
@@ -187,7 +187,7 @@ export function StartProjectModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border/80 bg-background text-xs font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-border/80 bg-background text-xs font-semibold tracking-wider text-muted-foreground uppercase transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <Plus className="h-3.5 w-3.5" />
               {files.length > 0

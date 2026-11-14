@@ -90,7 +90,7 @@ export function QuickChatsList({
 
           <button
             onClick={() => router.push('/')}
-            className="flex h-9 items-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold text-background shadow-xs transition-opacity hover:opacity-90"
+            className="flex h-9 items-center gap-2 rounded-[8px] bg-foreground px-4 text-xs font-semibold text-background shadow-xs transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             New Chat
@@ -99,7 +99,7 @@ export function QuickChatsList({
 
         {/* Chats List */}
         {chats.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/80 py-24 text-center">
+          <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-border/80 py-24 text-center">
             <MessageSquare className="h-8 w-8 text-muted-foreground/50 mb-2" />
             <h3 className="text-base font-semibold text-foreground">No quick chats yet</h3>
             <p className="mt-1 text-xs text-muted-foreground max-w-sm">
@@ -107,7 +107,7 @@ export function QuickChatsList({
             </p>
             <button
               onClick={() => router.push('/')}
-              className="mt-4 flex h-8 items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-xs font-semibold text-background"
+              className="mt-4 flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground px-3.5 text-xs font-semibold text-background"
             >
               <Plus className="h-3.5 w-3.5" />
               Start a Chat
@@ -119,10 +119,10 @@ export function QuickChatsList({
               <div
                 key={chat.id}
                 onClick={() => handleOpenChat(chat)}
-                className="group flex items-center justify-between rounded-xl border border-border/70 bg-card px-4 py-3.5 text-sm shadow-2xs transition-all hover:border-border hover:bg-muted/20 cursor-pointer"
+                className="group flex items-center justify-between rounded-[12px] border border-border/70 bg-card px-4 py-3.5 text-sm shadow-2xs transition-all hover:border-border hover:bg-muted/20 cursor-pointer"
               >
                 <div className="flex items-center gap-3 truncate">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-muted text-muted-foreground group-hover:text-foreground">
                     <MessageSquare className="h-4 w-4" />
                   </div>
                   <div className="truncate">
@@ -142,7 +142,7 @@ export function QuickChatsList({
                   </span>
                   <button
                     onClick={(e) => requestDelete(e, chat)}
-                    className="opacity-0 group-hover:opacity-100 rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
+                    className="opacity-0 group-hover:opacity-100 rounded-[8px] p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
                     title="Delete Chat"
                     aria-label={`Delete ${chat.title}`}
                   >

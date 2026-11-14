@@ -123,7 +123,7 @@ export function SideNav() {
           onClick={toggleSidebar}
           title="Collapse Sidebar"
           aria-label="Collapse Sidebar"
-          className="text-[#6b7280] hover:text-[#111827] transition-colors cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="text-[#6b7280] hover:text-[#111827] transition-colors cursor-pointer rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <PanelLeftClose className="w-[15px] h-[15px]" />
         </button>
@@ -195,7 +195,7 @@ export function SideNav() {
                     setChatsStatus('loading');
                     setRefreshKey((k) => k + 1);
                   }}
-                  className="underline cursor-pointer hover:text-[#b91c1c] rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="underline cursor-pointer hover:text-[#b91c1c] rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   Retry
                 </button>
@@ -214,7 +214,7 @@ export function SideNav() {
                         title={chat.title}
                         aria-current={isActive ? 'page' : undefined}
                         onClick={() => navigateTo(href, chat.title)}
-                        className={`block w-full truncate rounded-[10px] px-[12px] py-[8px] text-left text-[13px] leading-tight transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                        className={`block w-full truncate rounded-[12px] px-[12px] py-[8px] text-left text-[13px] leading-tight transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                           isActive
                             ? 'bg-[#F3F4F6] text-[#111827] font-medium'
                             : 'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-[#111827]'

@@ -77,11 +77,11 @@ export function StagedFiles({
       {files.map(({ file, id }) => (
         <div
           key={id}
-          className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+          className="flex items-center gap-1.5 rounded-[8px] border border-border bg-background px-2.5 py-1.5 text-xs"
         >
           {thumbs[id] ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbs[id]} alt={file.name} className="h-6 w-6 shrink-0 rounded object-cover" />
+            <img src={thumbs[id]} alt={file.name} className="h-6 w-6 shrink-0 rounded-[6px] object-cover" />
           ) : (
             <FileIcon mediaType={file.type} filename={file.name} />
           )}
@@ -90,7 +90,7 @@ export function StagedFiles({
           <button
             type="button"
             onClick={() => onRemove(id)}
-            className="ml-0.5 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="ml-0.5 rounded-[6px] p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-3 w-3" />
           </button>
@@ -125,7 +125,7 @@ export function AttachmentBadges({
         return (
           <div
             key={a.id}
-            className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-xs ${
+            className={`flex items-center gap-1.5 rounded-[8px] px-2 py-1 text-xs ${
               a.error
                 ? 'border border-destructive/40 bg-destructive/10 text-destructive'
                 : 'border border-border bg-background/60 text-muted-foreground'
@@ -135,7 +135,7 @@ export function AttachmentBadges({
               <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             ) : thumb ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumb} alt={a.filename} className="h-6 w-6 shrink-0 rounded object-cover" />
+              <img src={thumb} alt={a.filename} className="h-6 w-6 shrink-0 rounded-[6px] object-cover" />
             ) : (
               <FileIcon mediaType={a.mediaType} filename={a.filename} />
             )}

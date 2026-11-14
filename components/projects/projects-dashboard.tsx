@@ -291,7 +291,7 @@ export function ProjectsDashboard({
                   setIsRecentsOpen((prev) => !prev);
                 }
               }}
-              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <h2 className="text-[20px] font-medium text-[#111827] dark:text-neutral-100">
                 Recents
@@ -329,7 +329,7 @@ export function ProjectsDashboard({
                   setIsAllProjectsOpen((prev) => !prev);
                 }
               }}
-              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="flex cursor-pointer items-center justify-between border-b border-[rgba(0,0,0,0.18)] dark:border-neutral-800 pb-[10px] select-none w-full rounded-t-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <h2 className="text-[20px] font-medium text-[#111827] dark:text-neutral-100">
                 All Projects

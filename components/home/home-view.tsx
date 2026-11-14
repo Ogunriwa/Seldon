@@ -253,10 +253,10 @@ export function HomeView() {
         {/* Projects Card (Figma node 733:3425) */}
         <div 
           onClick={() => navigateTo('/projects', 'Projects')}
-          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[20px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
+          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[16px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
         >
-          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-tl-[12.7px] rounded-tr-[13.6px] mb-[-18.14px]" />
-          <div className="relative z-10 flex items-center justify-between bg-white rounded-[18px] px-[14px] py-[10px] w-full h-[51px]">
+          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
+          <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
             <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Projects
             </span>
@@ -282,10 +282,10 @@ export function HomeView() {
         {/* Playground Card (Figma node 733:3436) */}
         <div 
           onClick={() => setComingSoonFeature('Playground')}
-          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[20px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
+          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[16px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
         >
-          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-tl-[12.7px] rounded-tr-[13.6px] mb-[-18.14px]" />
-          <div className="relative z-10 flex items-center justify-between bg-white rounded-[18px] px-[14px] py-[10px] w-full h-[51px]">
+          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
+          <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
             <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Playground
             </span>
@@ -313,10 +313,10 @@ export function HomeView() {
         {/* Agents Card (Figma node 733:3447) */}
         <div 
           onClick={() => setComingSoonFeature('Agents')}
-          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[20px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
+          className="group relative flex flex-col w-[151px] h-[78px] bg-white rounded-[16px] border-[0.5px] border-[rgba(0,0,0,0.09)] shadow-[0px_5.441px_18.138px_0px_rgba(0,0,0,0.08)] overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0px_8px_24px_0px_rgba(0,0,0,0.12)] cursor-pointer select-none"
         >
-          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-tl-[12.7px] rounded-tr-[13.6px] mb-[-18.14px]" />
-          <div className="relative z-10 flex items-center justify-between bg-white rounded-[18px] px-[14px] py-[10px] w-full h-[51px]">
+          <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
+          <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
             <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Agents
             </span>
@@ -634,7 +634,7 @@ export function HomeView() {
                 <button
                   type="button"
                   onClick={fetchModels}
-                  className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   Retry
                 </button>

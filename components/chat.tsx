@@ -566,7 +566,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
         <button
           type="button"
           onClick={fetchModels}
-          className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           Retry
         </button>
@@ -818,8 +818,8 @@ const MessageBubble = memo(function MessageBubble({
       <div
         className={
           isUser
-            ? 'max-w-[75%] xl:max-w-[85%] rounded-2xl bg-primary px-4 py-2 text-primary-foreground'
-            : 'max-w-[85%] rounded-2xl bg-muted px-4 py-2 text-foreground'
+            ? 'max-w-[75%] xl:max-w-[85%] rounded-[16px] bg-primary px-4 py-2 text-primary-foreground'
+            : 'max-w-[85%] rounded-[16px] bg-muted px-4 py-2 text-foreground'
         }
       >
         {isUser && attachments && attachments.length > 0 && (

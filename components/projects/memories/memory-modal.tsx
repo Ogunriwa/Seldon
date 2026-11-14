@@ -99,7 +99,7 @@ export function MemoryModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl rounded-2xl p-6 sm:p-8">
+      <DialogContent className="max-w-xl rounded-[16px] p-6 sm:p-8">
         <DialogHeader className="mb-4">
           <DialogTitle className="text-xl font-bold tracking-tight">
             {memory ? 'Edit Memory' : 'Add Memory'}
@@ -120,7 +120,7 @@ export function MemoryModal({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="e.g. Uses PyTorch with CUDA 12.0 for all model training pipelines..."
-              className="w-full resize-none rounded-xl border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring leading-relaxed"
+              className="w-full resize-none rounded-[12px] border border-border/80 bg-background p-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring leading-relaxed"
             />
           </div>
 
@@ -130,7 +130,7 @@ export function MemoryModal({
               id="pinToggle"
               checked={isPinned}
               onChange={(e) => setIsPinned(e.target.checked)}
-              className="h-4 w-4 rounded accent-foreground cursor-pointer"
+              className="h-4 w-4 rounded-[6px] accent-foreground cursor-pointer"
             />
             <label
               htmlFor="pinToggle"
@@ -150,7 +150,7 @@ export function MemoryModal({
             <button
               type="submit"
               disabled={!content.trim() || isSubmitting}
-              className="flex h-10 items-center justify-center rounded-xl bg-foreground px-6 text-xs font-semibold text-background shadow-xs transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="flex h-10 items-center justify-center rounded-[12px] bg-foreground px-6 text-xs font-semibold text-background shadow-xs transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Memory'}
             </button>

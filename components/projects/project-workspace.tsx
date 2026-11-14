@@ -189,7 +189,7 @@ export function ProjectWorkspace({
             onMouseLeave={handleHoverLeave}
             title="Show Sidebar"
             aria-label="Show Sidebar"
-            className="flex size-[15px] shrink-0 items-center justify-center text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="flex size-[15px] shrink-0 items-center justify-center text-[#5f5e5b] transition-colors hover:text-[#111827] cursor-pointer rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <PanelLeft className="size-[15px] stroke-[1.75]" />
           </button>
@@ -201,7 +201,7 @@ export function ProjectWorkspace({
           <div className="flex items-center gap-1.5 text-[12px] font-light leading-normal">
             <Link
               href="/projects"
-              className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               Projects
             </Link>
@@ -311,7 +311,7 @@ export function ProjectWorkspace({
         </div>
 
         {/* 3. Project Tabs Bar & Viewport (Figma Node 687:1557 / 687:2112) */}
-        <div className="flex flex-1 flex-col items-start pt-[5px] px-[5px] rounded-[20px] w-full h-full min-h-0">
+        <div className="flex flex-1 flex-col items-start pt-[5px] px-[5px] rounded-[16px] w-full h-full min-h-0">
           {/* Tab Strip */}
           <div className="border-b-[0.5px] border-[rgba(0,0,0,0.22)] flex items-start pt-[10px] w-full overflow-x-auto no-scrollbar select-none shrink-0">
             {TABS.map((tab) => {
@@ -361,7 +361,7 @@ export function ProjectWorkspace({
                 initialFiles={project.libraries || []}
               />
             ) : (
-              <div className="bg-white dark:bg-neutral-900 flex flex-1 flex-col items-center justify-center min-h-[360px] w-full rounded-[17px] p-6 border border-neutral-100 dark:border-neutral-800/60 shadow-xs">
+              <div className="bg-white dark:bg-neutral-900 flex flex-1 flex-col items-center justify-center min-h-[360px] w-full rounded-[16px] p-6 border border-neutral-100 dark:border-neutral-800/60 shadow-xs">
                 <p className="text-[13px] text-neutral-400">
                   Empty shell container for{' '}
                   <span className="font-medium text-neutral-600 dark:text-neutral-300">

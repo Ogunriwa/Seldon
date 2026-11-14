@@ -246,7 +246,7 @@ export function ThreadsTab({
 
   return (
     <div
-      className="bg-white dark:bg-neutral-900 flex flex-1 flex-col gap-[10px] items-start rounded-[17px] w-full h-full min-h-0"
+      className="bg-white dark:bg-neutral-900 flex flex-1 flex-col gap-[10px] items-start rounded-[16px] w-full h-full min-h-0"
       data-node-id="860:5518"
     >
       {/* 1. Threads List Stack (Figma Nodes 860:5519 Desktop, 860:6429 768px Open, 860:6306 768px Closed) */}
@@ -266,7 +266,7 @@ export function ThreadsTab({
         </div>
       ) : (
         <div
-          className="flex flex-1 flex-col gap-[20px] items-start px-[20px] py-[24px] xl:py-[40px] rounded-bl-[10px] rounded-br-[10px] rounded-tr-[10px] w-full overflow-y-auto no-scrollbar min-h-0"
+          className="flex flex-1 flex-col gap-[20px] items-start px-[20px] py-[24px] xl:py-[40px] rounded-bl-[12px] rounded-br-[12px] rounded-tr-[12px] w-full overflow-y-auto no-scrollbar min-h-0"
           data-node-id="860:5519"
         >
           {sortedThreads.map((thread) => (
@@ -315,7 +315,7 @@ export function ThreadsTab({
 
       {/* 2. Thread Chat UI (Figma Nodes 860:5529 Desktop, 860:6455 768px Open, 860:6332 768px Closed) */}
       <div
-        className="bg-white dark:bg-neutral-900 flex items-end justify-center p-[10px] w-full shrink-0 mt-auto rounded-b-[17px]"
+        className="bg-white dark:bg-neutral-900 flex items-end justify-center p-[10px] w-full shrink-0 mt-auto rounded-b-[16px]"
         data-node-id="860:5529"
       >
         <div
@@ -324,7 +324,7 @@ export function ThreadsTab({
         >
           <form
             onSubmit={handleSendMessage}
-            className="bg-white dark:bg-neutral-900 flex flex-col gap-[20px] min-h-[121.6px] items-start p-[16px] rounded-[14.8px] w-full justify-between transition-all"
+            className="bg-white dark:bg-neutral-900 flex flex-col gap-[20px] min-h-[121.6px] items-start p-[16px] rounded-[16px] w-full justify-between transition-all"
           >
             {/* Top Row: Write a message input */}
             <div className="flex flex-col w-full">
@@ -398,7 +398,7 @@ export function ThreadsTab({
                     onChange={(e) => setSelectedModel(e.target.value)}
                     disabled={loadingModels || models.length === 0}
                     aria-label="Select model"
-                    className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-[#111827] dark:text-white outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-ring/50 rounded-[4px]"
+                    className="appearance-none bg-transparent pr-4 text-[12px] font-medium text-[#111827] dark:text-white outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-ring/50 rounded-[6px]"
                   >
                     {models.map((m) => (
                       <option key={m} value={m}>
@@ -417,7 +417,7 @@ export function ThreadsTab({
                   <button
                     type="button"
                     onClick={fetchModels}
-                    className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="text-[11px] font-medium text-amber-700 hover:underline cursor-pointer rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     Retry
                   </button>

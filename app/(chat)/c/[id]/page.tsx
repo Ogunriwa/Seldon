@@ -122,7 +122,7 @@ export default async function ConversationPage({
           projectName={projectName}
         />
         <div className="flex-1 min-h-0 overflow-hidden p-[5px]">
-          <div className="bg-white h-full w-full rounded-[20px] overflow-hidden flex flex-col shadow-sm">
+          <div className="bg-white h-full w-full rounded-[16px] overflow-hidden flex flex-col shadow-sm">
             {chatComponent}
           </div>
         </div>

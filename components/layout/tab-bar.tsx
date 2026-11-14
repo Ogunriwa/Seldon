@@ -82,7 +82,7 @@ export function TabBar() {
                   router.push(tab.href);
                 }
               }}
-              className={`flex items-center gap-[10px] px-[20px] py-[8px] rounded-tl-[10px] rounded-tr-[10px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+              className={`flex items-center gap-[10px] px-[20px] py-[8px] rounded-tl-[12px] rounded-tr-[12px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                 isActive
                   ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-[#111827]'
                   : 'bg-[#d1d5db]/80 text-[#374151] hover:bg-[#d1d5db]'
@@ -98,7 +98,7 @@ export function TabBar() {
                   closeTab(tab.id, e);
                 }}
                 aria-label={`Close ${tab.title} tab`}
-                className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[4px] p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="text-[#6b7280] hover:text-[#111827] transition-colors rounded-[6px] p-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 title="Close tab"
               >
                 <X className="w-3.5 h-3.5" />
