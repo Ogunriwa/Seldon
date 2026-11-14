@@ -6,13 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronDown, PanelLeft, Pencil, Trash2 } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
 import { useSidebar } from '@/lib/sidebar-context';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export type ChatHeaderProps = {
   conversationId: string;
@@ -33,6 +27,7 @@ export function ChatHeader({
   const [draftTitle, setDraftTitle] = useState(title);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -149,6 +144,7 @@ export function ChatHeader({
   const handleConfirmDelete = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/conversations/${conversationId}`, {
         method: 'DELETE',
@@ -162,6 +158,7 @@ export function ChatHeader({
       router.push(projectId ? `/projects/${projectId}` : '/');
     } catch (err) {
       console.error('Failed to delete conversation:', err);
+      setDeleteError('Failed to delete chat. Please try again.');
       setIsDeleting(false);
     }
   };
@@ -254,6 +251,7 @@ export function ChatHeader({
                 role="menuitem"
                 onClick={() => {
                   setIsMenuOpen(false);
+                  setDeleteError(null);
                   setIsDeleteConfirmOpen(true);
                 }}
                 className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#DC2626] hover:bg-red-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -267,36 +265,21 @@ export function ChatHeader({
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
-        <DialogContent className="sm:max-w-[400px] rounded-[16px] p-[24px]">
-          <DialogHeader className="flex flex-col gap-[8px] text-left">
-            <DialogTitle className="text-[18px] font-semibold text-[#111827]">
-              Delete chat?
-            </DialogTitle>
-            <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563]">
-              This will permanently delete <span className="font-medium text-[#111827]">&ldquo;{title}&rdquo;</span> and all of its messages.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-[20px] flex items-center justify-end gap-[8px]">
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() => setIsDeleteConfirmOpen(false)}
-              className="rounded-[8px] border border-[#e5e7eb] px-[16px] py-[8px] text-[13px] font-medium text-[#374151] hover:bg-[#f3f4f6] transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={handleConfirmDelete}
-              className="rounded-[8px] bg-[#dc2626] px-[16px] py-[8px] text-[13px] font-medium text-white hover:bg-[#b91c1c] active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              {isDeleting ? 'Deleting…' : 'Delete'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={isDeleteConfirmOpen}
+        title="Delete chat?"
+        description={
+          <>
+            This will permanently delete{' '}
+            <span className="font-medium text-[#111827]">&ldquo;{title}&rdquo;</span>{' '}
+            and all of its messages.
+          </>
+        }
+        isBusy={isDeleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+      />
     </header>
   );
 }

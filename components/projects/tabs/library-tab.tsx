@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { InlineError } from '@/components/ui/inline-error';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 // ── Types ────────────────────────────────────────────────────────────────
 export type LibraryFile = {
@@ -266,6 +267,9 @@ export function LibraryTab({
   const [isDragOver, setIsDragOver] = useState(false);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingDeleteFile, setPendingDeleteFile] = useState<LibraryFile | null>(null);
+  const [isDeletingFile, setIsDeletingFile] = useState(false);
+  const [deleteFileError, setDeleteFileError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -399,10 +403,16 @@ export function LibraryTab({
     }
   };
 
-  const handleDelete = async (fileId: string) => {
-    const previousFiles = files;
-    setActionError(null);
-    setFiles((prev) => prev.filter((f) => f.id !== fileId));
+  const requestDelete = (file: LibraryFile) => {
+    setDeleteFileError(null);
+    setPendingDeleteFile(file);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteFile || isDeletingFile) return;
+    const fileId = pendingDeleteFile.id;
+    setIsDeletingFile(true);
+    setDeleteFileError(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/libraries/${fileId}`, {
         method: 'DELETE',
@@ -410,10 +420,13 @@ export function LibraryTab({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      setFiles((prev) => prev.filter((f) => f.id !== fileId));
+      setPendingDeleteFile(null);
     } catch (err) {
       console.error('Failed to delete file:', err);
-      setFiles(previousFiles);
-      setActionError('Failed to delete file from library.');
+      setDeleteFileError('Failed to delete file from library. Please try again.');
+    } finally {
+      setIsDeletingFile(false);
     }
   };
 
@@ -588,7 +601,7 @@ export function LibraryTab({
                   <div className="w-[32px] shrink-0 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => handleDelete(file.id)}
+                      onClick={() => requestDelete(file)}
                       aria-label={`Delete ${file.filename}`}
                       title={`Delete ${file.filename}`}
                       className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity p-[6px] rounded-[6px] text-[#6b7280] hover:bg-[#f3f4f6] dark:hover:bg-neutral-700 hover:text-[#dc2626] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -669,6 +682,24 @@ export function LibraryTab({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingDeleteFile !== null}
+        title="Delete file?"
+        description={
+          <>
+            This will permanently remove{' '}
+            <span className="font-medium text-[#111827]">
+              &ldquo;{pendingDeleteFile?.filename}&rdquo;
+            </span>{' '}
+            from the project library.
+          </>
+        }
+        isBusy={isDeletingFile}
+        error={deleteFileError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteFile(null)}
+      />
     </div>
   );
 }

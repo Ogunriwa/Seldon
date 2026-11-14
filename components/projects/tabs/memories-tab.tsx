@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Loader2, Plus } from 'lucide-react';
 import { MemoryItem } from "../memories/memory-modal";
 import { estimatePinnedTokens, pinnedMemoryLimit } from "@/lib/chat/limits";
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 // --- Custom Icons from Figma ---
 const PinIcon = ({ active }: { active: boolean }) => (
@@ -40,6 +41,9 @@ export function MemoriesTab({
   const [limitError, setLimitError] = useState<string | null>(null);
   const [draftContent, setDraftContent] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [pendingDeleteMemory, setPendingDeleteMemory] = useState<MemoryItem | null>(null);
+  const [isDeletingMemory, setIsDeletingMemory] = useState(false);
+  const [deleteMemoryError, setDeleteMemoryError] = useState<string | null>(null);
 
   // Fetch fresh data on mount to ensure we don't show stale initialMemories
   useEffect(() => {
@@ -142,12 +146,17 @@ export function MemoriesTab({
     }
   };
 
-  const handleDelete = async (memoryId: string) => {
-    if (!memoryId) return;
-    const previousMemories = memories;
-    setLimitError(null);
-    // Optimistic update
-    setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+  const requestDelete = (m: MemoryItem) => {
+    if (!m.id) return;
+    setDeleteMemoryError(null);
+    setPendingDeleteMemory(m);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteMemory || isDeletingMemory) return;
+    const memoryId = pendingDeleteMemory.id;
+    setIsDeletingMemory(true);
+    setDeleteMemoryError(null);
     try {
       const res = await fetch(`/api/projects/${projectId}/memories/${memoryId}`, {
         method: 'DELETE',
@@ -155,12 +164,21 @@ export function MemoriesTab({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      setMemories((prev) => prev.filter((m) => m.id !== memoryId));
+      setPendingDeleteMemory(null);
     } catch (err) {
       console.error('Failed to delete memory:', err);
-      setMemories(previousMemories);
-      setLimitError('Failed to delete memory. Please try again.');
+      setDeleteMemoryError('Failed to delete memory. Please try again.');
+    } finally {
+      setIsDeletingMemory(false);
     }
   };
+
+  // Short preview of the memory being deleted, shown in the confirmation dialog
+  const pendingDeleteSnippet = (() => {
+    const content = pendingDeleteMemory?.content ?? '';
+    return content.length > 60 ? `${content.slice(0, 60).trimEnd()}…` : content;
+  })();
 
   // ── Derived State ─────────────────────────────────────
   // Use the same formula as the server
@@ -355,7 +373,7 @@ export function MemoriesTab({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(memory.id)}
+                      onClick={() => requestDelete(memory)}
                       aria-label="Delete memory"
                       className="bg-[#f3f4f6] dark:bg-neutral-800 text-[#4B5563] dark:text-neutral-400 hover:text-[#dc2626] dark:hover:text-red-400 flex items-center justify-center rounded-full shrink-0 size-[32px] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       title="Delete memory"
@@ -378,6 +396,24 @@ export function MemoriesTab({
           </>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteMemory !== null}
+        title="Delete memory?"
+        description={
+          <>
+            This will permanently delete{' '}
+            <span className="font-medium text-[#111827]">
+              &ldquo;{pendingDeleteSnippet}&rdquo;
+            </span>{' '}
+            from this project&apos;s memories.
+          </>
+        }
+        isBusy={isDeletingMemory}
+        error={deleteMemoryError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteMemory(null)}
+      />
     </div>
   );
 }

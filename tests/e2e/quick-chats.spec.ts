@@ -62,4 +62,52 @@ test.describe('Quick Chats Lifecycle (Sidebar Accordion, ChatHeader Rename & Del
       await request.delete(`/api/conversations/${convId}`).catch(() => {});
     }
   });
+
+  test('requires confirmation before deleting a chat from the /c list (CS-8)', async ({
+    page,
+    request,
+  }) => {
+    const createRes = await request.post('/api/conversations', {
+      data: {
+        firstMessage: 'E2E List Delete Chat',
+        model: 'gemma4:e4b',
+      },
+    });
+    expect(createRes.ok()).toBe(true);
+    const created = await createRes.json();
+    const convId: string = created.id;
+
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto('/c', { waitUntil: 'networkidle' });
+
+      const row = page.locator('div.group', { hasText: 'E2E List Delete Chat' });
+      await expect(row).toBeVisible();
+
+      // 1. Clicking the trash icon opens the confirmation dialog instead of deleting
+      await row.hover();
+      await row.getByTitle('Delete Chat').click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Delete chat?')).toBeVisible();
+      await expect(dialog.getByText(/E2E List Delete Chat/)).toBeVisible();
+
+      // 2. Cancel keeps the chat in the list and in SQLite
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(row).toBeVisible();
+      expect((await request.get(`/api/conversations/${convId}`)).status()).toBe(200);
+
+      // 3. Confirming deletes the chat from the list and from SQLite
+      await row.hover();
+      await row.getByTitle('Delete Chat').click();
+      await expect(dialog.getByText('Delete chat?')).toBeVisible();
+      await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+
+      await expect(dialog).toBeHidden();
+      await expect(row).toHaveCount(0);
+      expect((await request.get(`/api/conversations/${convId}`)).status()).toBe(404);
+    } finally {
+      await request.delete(`/api/conversations/${convId}`).catch(() => {});
+    }
+  });
 });

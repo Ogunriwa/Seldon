@@ -6,13 +6,7 @@ import { useRouter } from 'next/navigation';
 import { MoreHorizontal, PanelLeft, Pencil, Trash2 } from 'lucide-react';
 import { useSidebar } from '@/lib/sidebar-context';
 import { useTabs } from '@/lib/tabs-context';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ProjectBinderIcon } from './projects-dashboard';
 import { ThreadsTab, ThreadItem } from './tabs/threads-tab';
 import { InstructionsTab } from './tabs/instructions-tab';
@@ -57,6 +51,7 @@ export function ProjectWorkspace({
   const [draftName, setDraftName] = useState(project.name);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const menuContainerRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +153,7 @@ export function ProjectWorkspace({
   const handleConfirmDelete = async () => {
     if (isDeleting) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/projects/${project.id}`, {
         method: 'DELETE',
@@ -171,6 +167,7 @@ export function ProjectWorkspace({
       router.push('/projects');
     } catch (err) {
       console.error('Failed to delete project:', err);
+      setDeleteError('Failed to delete project. Please try again.');
       setIsDeleting(false);
     }
   };
@@ -282,6 +279,7 @@ export function ProjectWorkspace({
                     role="menuitem"
                     onClick={() => {
                       setIsMenuOpen(false);
+                      setDeleteError(null);
                       setIsDeleteConfirmOpen(true);
                     }}
                     className="flex w-full items-center gap-[10px] rounded-[8px] px-[10px] py-[8px] text-left text-[13px] font-medium text-[#dc2626] hover:bg-red-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -377,40 +375,23 @@ export function ProjectWorkspace({
       </div>
 
       {/* Delete Project Confirmation Dialog */}
-      <Dialog open={isDeleteConfirmOpen} onOpenChange={setIsDeleteConfirmOpen}>
-        <DialogContent className="max-w-sm rounded-[16px] p-[24px]">
-          <DialogHeader className="flex flex-col gap-[8px] text-left">
-            <DialogTitle className="text-[18px] font-semibold text-[#111827]">
-              Delete project?
-            </DialogTitle>
-            <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563]">
-              This will permanently delete{' '}
-              <span className="font-medium text-[#111827]">
-                &ldquo;{projectName}&rdquo;
-              </span>{' '}
-              along with all of its threads, library files, and memories. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-[16px] flex items-center justify-end gap-[8px]">
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={() => setIsDeleteConfirmOpen(false)}
-              className="rounded-[8px] border border-[#e5e7eb] px-[16px] py-[8px] text-[13px] font-medium text-[#4b5563] hover:bg-neutral-50 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isDeleting}
-              onClick={handleConfirmDelete}
-              className="rounded-[8px] bg-[#dc2626] px-[16px] py-[8px] text-[13px] font-medium text-white hover:bg-red-700 active:scale-95 transition-all cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              {isDeleting ? 'Deleting…' : 'Delete'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={isDeleteConfirmOpen}
+        title="Delete project?"
+        description={
+          <>
+            This will permanently delete{' '}
+            <span className="font-medium text-[#111827]">
+              &ldquo;{projectName}&rdquo;
+            </span>{' '}
+            along with all of its threads, library files, and memories. This action cannot be undone.
+          </>
+        }
+        isBusy={isDeleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -53,7 +53,20 @@ test.describe('Project Workspace Tabs & Memory Token Budget Guard', () => {
       await expect(saveBtn).toBeEnabled();
       await saveBtn.click();
 
-      await expect(page.getByText('User prefers SQLite WAL mode for local concurrency.')).toBeVisible();
+      const memoryText = 'User prefers SQLite WAL mode for local concurrency.';
+      await expect(page.getByText(memoryText)).toBeVisible();
+
+      // 5. Deleting a memory requires confirmation (CS-8)
+      const memoryCard = page.locator('div.group', { hasText: memoryText });
+      await memoryCard.hover();
+      await memoryCard.getByRole('button', { name: 'Delete memory' }).click();
+
+      const deleteDialog = page.getByRole('dialog');
+      await expect(deleteDialog.getByText('Delete memory?')).toBeVisible();
+      await deleteDialog.getByRole('button', { name: 'Delete', exact: true }).click();
+
+      await expect(deleteDialog).toBeHidden();
+      await expect(page.getByText(memoryText)).toHaveCount(0);
     } finally {
       // Always clean up the seeded project from SQLite
       await request.delete(`/api/projects/${projectId}`).catch(() => {});

@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, MessageSquare, Trash2, Clock } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
-import { InlineError } from '@/components/ui/inline-error';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export type QuickChatItem = {
   id: string;
@@ -21,9 +21,12 @@ export function QuickChatsList({
   initialChats: QuickChatItem[];
 }) {
   // ── State & Context ────────────────────────────────────────────────
-  // `chats` stores the list locally for optimistic deletion.
+  // `chats` stores the list locally so deletes update without a refetch.
+  // `pendingDeleteChat` drives the confirmation dialog (null = closed).
   // `useTabs` integrates this with the global layout's tab bar.
   const [chats, setChats] = useState<QuickChatItem[]>(initialChats);
+  const [pendingDeleteChat, setPendingDeleteChat] = useState<QuickChatItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const router = useRouter();
   const { openTab, closeTab } = useTabs();
@@ -38,11 +41,18 @@ export function QuickChatsList({
     router.push(`/c/${chat.id}`);
   };
 
-  const handleDelete = async (e: React.MouseEvent, chatId: string) => {
+  const requestDelete = (e: React.MouseEvent, chat: QuickChatItem) => {
+    // Stop the click from bubbling to the row, which would open the chat.
     e.stopPropagation();
-    const previous = chats;
     setDeleteError(null);
-    setChats((prev) => prev.filter((c) => c.id !== chatId));
+    setPendingDeleteChat(chat);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDeleteChat || isDeleting) return;
+    const chatId = pendingDeleteChat.id;
+    setIsDeleting(true);
+    setDeleteError(null);
     try {
       const res = await fetch(`/api/conversations/${chatId}`, {
         method: 'DELETE',
@@ -50,13 +60,16 @@ export function QuickChatsList({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
+      setChats((prev) => prev.filter((c) => c.id !== chatId));
       closeTab(`/c/${chatId}`);
       // Tell the SideNav Quick Chats accordion to re-fetch
       window.dispatchEvent(new CustomEvent('conversations-changed'));
+      setPendingDeleteChat(null);
     } catch (err) {
       console.error('Failed to delete chat:', err);
-      setChats(previous);
       setDeleteError('Failed to delete chat. Please try again.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -83,14 +96,6 @@ export function QuickChatsList({
             New Chat
           </button>
         </div>
-
-        {deleteError && (
-          <InlineError
-            message={deleteError}
-            onDismiss={() => setDeleteError(null)}
-            className="mb-4"
-          />
-        )}
 
         {/* Chats List */}
         {chats.length === 0 ? (
@@ -136,9 +141,10 @@ export function QuickChatsList({
                     {new Date(chat.updatedAt).toLocaleDateString()}
                   </span>
                   <button
-                    onClick={(e) => handleDelete(e, chat.id)}
+                    onClick={(e) => requestDelete(e, chat)}
                     className="opacity-0 group-hover:opacity-100 rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
                     title="Delete Chat"
+                    aria-label={`Delete ${chat.title}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -148,6 +154,24 @@ export function QuickChatsList({
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteChat !== null}
+        title="Delete chat?"
+        description={
+          <>
+            This will permanently delete{' '}
+            <span className="font-medium text-[#111827]">
+              &ldquo;{pendingDeleteChat?.title}&rdquo;
+            </span>{' '}
+            and all of its messages.
+          </>
+        }
+        isBusy={isDeleting}
+        error={deleteError}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteChat(null)}
+      />
     </div>
   );
 }
