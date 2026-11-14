@@ -257,7 +257,7 @@ export function HomeView() {
         >
           <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
           <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
-            <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
+            <span className="font-bold text-[11px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Projects
             </span>
             <div className="flex items-center gap-[5px]" onClick={(e) => e.stopPropagation()}>
@@ -286,7 +286,7 @@ export function HomeView() {
         >
           <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
           <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
-            <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
+            <span className="font-bold text-[11px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Playground
             </span>
             <div className="flex items-center gap-[5px]" onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Playground'); }}>
@@ -317,7 +317,7 @@ export function HomeView() {
         >
           <div className="h-[45px] w-full shrink-0 bg-gradient-to-r from-[rgba(238,96,85,0.1)] to-[rgba(87,196,229,0.12)] rounded-t-[16px] mb-[-18.14px]" />
           <div className="relative z-10 flex items-center justify-between bg-white rounded-[16px] px-[14px] py-[10px] w-full h-[51px]">
-            <span className="font-bold text-[10.9px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
+            <span className="font-bold text-[11px] text-[#111827] tracking-[-0.22px] leading-[1.1]">
               Agents
             </span>
             <div className="flex items-center gap-[5px]" onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Agents'); }}>
