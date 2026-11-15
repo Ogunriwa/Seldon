@@ -53,13 +53,12 @@ export function TabBar() {
                   router.push('/');
                 }}
                 title="Home"
-                className={`flex items-center justify-center px-[20px] py-[10px] rounded-tl-[12px] rounded-tr-[12px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
-                  isActive
+                className={`flex items-center justify-center px-[20px] py-[0px] h-[36px] rounded-tl-[12px] rounded-tr-[12px] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${isActive
                     ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-[#111827]'
                     : 'bg-[#d1d5db]/80 text-[#374151] hover:bg-white/80'
-                }`}
+                  }`}
               >
-                <Home className="w-5 h-5" />
+                <Home className="w-5 h-5 stroke-[1.5]" />
               </button>
             );
           }
@@ -82,11 +81,10 @@ export function TabBar() {
                   router.push(tab.href);
                 }
               }}
-              className={`flex items-center gap-[10px] px-[20px] py-[8px] rounded-tl-[12px] rounded-tr-[12px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
-                isActive
+              className={`flex items-center gap-[10px] px-[20px] py-[0px] h-[36px] rounded-tl-[12px] rounded-tr-[12px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${isActive
                   ? 'bg-white drop-shadow-[0px_-2px_2px_rgba(0,0,0,0.05)] text-[#111827]'
                   : 'bg-[#d1d5db]/80 text-[#374151] hover:bg-[#d1d5db]'
-              }`}
+                }`}
             >
               <span className="text-[13px] font-medium truncate max-w-[160px]">
                 {tab.title}

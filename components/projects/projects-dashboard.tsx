@@ -214,7 +214,7 @@ export function ProjectsDashboard({
   const { isOpen, isHoverMode } = useSidebar();
 
   // ── Handlers ──────────────────────────────────────────
-  
+
   // Opens a project in a new tab within the workspace and navigates there.
   const handleOpenProject = (project: ProjectItem) => {
     openTab({
@@ -239,11 +239,9 @@ export function ProjectsDashboard({
     <div className="bg-[rgba(255,255,255,0.1)] flex h-full w-full flex-col items-start overflow-y-auto p-[10px] xl:px-[80px] xl:py-[10px]">
       {/* Combined Top Frame (Figma Node 652:858 / 652:1196 / 859:2589 / 870:2715) */}
       <div
-        className={`flex flex-col ${
-          projects.length === 0 ? 'gap-[20px]' : 'gap-[59px]'
-        } items-start w-full ${
-          isOpen ? 'pt-[40px]' : 'pt-[8px] xl:pt-[40px]'
-        } pb-[10px] px-[10px] shrink-0`}
+        className={`flex flex-col ${projects.length === 0 ? 'gap-[20px]' : 'gap-[59px]'
+          } items-start w-full ${isOpen ? 'pt-[40px]' : 'pt-[8px] xl:pt-[40px]'
+          } pb-[10px] px-[10px] shrink-0`}
       >
         {/* Top Header Frame (Figma Node 652:859 / 652:1197 / 859:2590 / 870:2716) */}
         <div className="flex items-center justify-between p-[10px] w-full shrink-0">
@@ -316,7 +314,7 @@ export function ProjectsDashboard({
 
       {/* All Projects Frame (Figma Node 652:936 / 859:2667 / 870:2789) - Only rendered when projects exist */}
       {projects.length > 0 && (
-        <div className="w-full flex items-start pl-[10px] pr-[20px] pt-[10px]">
+        <div className="w-full flex items-start px-[10px] pt-[10px]">
           <div className="flex flex-1 flex-col gap-[20px] items-start px-[10px] w-full">
             <div
               role="button"
