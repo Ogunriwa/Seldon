@@ -1,8 +1,14 @@
-import { test, expect } from '@playwright/test';
-import path from 'path';
+import { test, expect, type Page } from '@playwright/test';
 
-const ARTIFACT_DIR =
-  '/Users/arogundade/.gemini/antigravity/brain/a196bc60-be6b-4027-8ee7-44dde6c5ff74';
+// Wait until every CSS transition/animation on the page has finished.
+// The thread cards and composer use `transition-all`, so after a viewport
+// resize their padding animates (e.g. xl:p-[16px] -> p-[24px]) for ~150ms.
+// Measuring boundingBox() mid-transition reads a layout that is still moving.
+async function waitForLayoutToSettle(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
+}
 
 const FIGMA_INSTRUCTIONS = `Machine Learning Learning Path
 Role
@@ -52,7 +58,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
   test('renders Threads (Desktop + 768px Closed & Open), Instructions, Library, and Memories tabs matching Figma geometry', async ({
     page,
     request,
-  }) => {
+  }, testInfo) => {
     // 1. Seed Project
     const createRes = await request.post('/api/projects', {
       data: {
@@ -117,6 +123,8 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await expect(threadCards).toHaveCount(3);
       await expect(page.getByText('2m ago').first()).toBeVisible();
 
+      await waitForLayoutToSettle(page);
+
       // Verify single-column vertical stack with 20px vertical gap and 16px padding on Desktop
       const dCard0 = await threadCards.nth(0).boundingBox();
       const dCard1 = await threadCards.nth(1).boundingBox();
@@ -130,7 +138,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       expect(Math.round(composerBoxDesktop!.width)).toBe(768);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_threads_desktop.png'),
+        path: testInfo.outputPath('playwright_workspace_threads_desktop.png'),
       });
 
       // ────────────────────────────────────────────────────────────────
@@ -142,6 +150,8 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
 
       const triggerBtn = page.getByRole('button', { name: 'Show Sidebar' });
       await expect(triggerBtn).toBeVisible();
+
+      await waitForLayoutToSettle(page);
 
       // Verify SidebarTrigger and Breadcrumb sit on the same horizontal row when Closed
       const breadcrumbRow = page.locator('[data-node-id="658:5956"]');
@@ -159,7 +169,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       expect(Math.round(tCard1!.y - (tCard0!.y + tCard0!.height))).toBe(20);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_threads_768_closed.png'),
+        path: testInfo.outputPath('playwright_workspace_threads_768_closed.png'),
       });
 
       // Open SideNav on hover for Threads Tab
@@ -169,7 +179,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await page.waitForTimeout(200);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_threads_768_open.png'),
+        path: testInfo.outputPath('playwright_workspace_threads_768_open.png'),
       });
 
       // Move pointer out to close SideNav
@@ -189,7 +199,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await expect(instructionsSubtitle).toBeHidden();
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_instructions_768_closed.png'),
+        path: testInfo.outputPath('playwright_workspace_instructions_768_closed.png'),
       });
 
       await triggerBtn.hover();
@@ -198,7 +208,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await page.waitForTimeout(200);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_instructions_768_open.png'),
+        path: testInfo.outputPath('playwright_workspace_instructions_768_open.png'),
       });
 
       await page.mouse.move(600, 500);
@@ -217,7 +227,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await expect(librarySubtitle).toBeHidden();
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_library_768_closed.png'),
+        path: testInfo.outputPath('playwright_workspace_library_768_closed.png'),
       });
 
       await triggerBtn.hover();
@@ -226,7 +236,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await page.waitForTimeout(200);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_library_768_open.png'),
+        path: testInfo.outputPath('playwright_workspace_library_768_open.png'),
       });
 
       await page.mouse.move(600, 500);
@@ -250,7 +260,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await expect(memoriesSubtitle).toBeHidden();
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_memories_768_closed.png'),
+        path: testInfo.outputPath('playwright_workspace_memories_768_closed.png'),
       });
 
       await page.getByRole('button', { name: 'Add Memory' }).click();
@@ -265,7 +275,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await page.waitForTimeout(200);
 
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_workspace_memories_768_open.png'),
+        path: testInfo.outputPath('playwright_workspace_memories_768_open.png'),
       });
 
       await page.mouse.move(600, 500);
