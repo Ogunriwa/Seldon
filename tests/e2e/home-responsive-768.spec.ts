@@ -1,13 +1,9 @@
 import { test, expect } from '@playwright/test';
-import path from 'path';
-
-const ARTIFACT_DIR =
-  '/Users/arogundade/.gemini/antigravity/brain/0d44d934-adba-4b0b-a54c-ae7ec87d75b6';
 
 test.describe('Home View Responsive Breakpoint (768x1107)', () => {
   test('renders 768px Closed state by default, opens SideNav on hover over trigger, keeps SideNav open while interacting with items, and closes on pointer leave', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width: 768, height: 1107 });
     await page.goto('/', { waitUntil: 'networkidle' });
 
@@ -39,7 +35,7 @@ test.describe('Home View Responsive Breakpoint (768x1107)', () => {
 
     // Capture Closed state screenshot for visual comparison against Figma 859:2109
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'playwright_home_768_closed.png'),
+      path: testInfo.outputPath('playwright_home_768_closed.png'),
     });
 
     // 2. Hover over the SidebarTrigger icon -> SideNav must open at 196px width
@@ -68,7 +64,7 @@ test.describe('Home View Responsive Breakpoint (768x1107)', () => {
 
     // Capture Open state screenshot for visual comparison against Figma 859:2208
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, 'playwright_home_768_open.png'),
+      path: testInfo.outputPath('playwright_home_768_open.png'),
     });
 
     // 4. Move pointer outside the SideNav into the main content area -> SideNav closes after debounce

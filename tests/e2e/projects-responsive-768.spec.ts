@@ -1,8 +1,4 @@
 import { test, expect } from '@playwright/test';
-import path from 'path';
-
-const ARTIFACT_DIR =
-  '/Users/arogundade/.gemini/antigravity/brain/a196bc60-be6b-4027-8ee7-44dde6c5ff74';
 
 const SEED_PROJECTS = [
   {
@@ -71,7 +67,7 @@ test.describe('Projects Dashboard Responsive Breakpoint (768x1107)', () => {
   test('renders 768px Closed state with 4 cards/row, opens SideNav on hover with 3 cards/row, and closes on pointer leave', async ({
     page,
     request,
-  }) => {
+  }, testInfo) => {
     const createdIds: string[] = [];
 
     try {
@@ -138,7 +134,7 @@ test.describe('Projects Dashboard Responsive Breakpoint (768x1107)', () => {
 
       // Capture Closed state screenshot for visual comparison against Figma 870:2640
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_projects_768_closed.png'),
+        path: testInfo.outputPath('playwright_projects_768_closed.png'),
       });
 
       // 2. Hover over SidebarTrigger -> SideNav opens at 196px width
@@ -177,7 +173,7 @@ test.describe('Projects Dashboard Responsive Breakpoint (768x1107)', () => {
 
       // Capture Open state screenshot for visual comparison against Figma 859:2514
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, 'playwright_projects_768_open.png'),
+        path: testInfo.outputPath('playwright_projects_768_open.png'),
       });
 
       // 4. Move pointer outside SideNav -> SideNav closes automatically
