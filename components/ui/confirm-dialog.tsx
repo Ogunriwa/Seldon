@@ -50,7 +50,7 @@ export function ConfirmDialog({
           <DialogTitle className="text-[18px] font-semibold text-[#111827]">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563]">
+          <DialogDescription className="text-[14px] leading-[1.5] text-[#4b5563] [overflow-wrap:anywhere]">
             {description}
           </DialogDescription>
         </DialogHeader>

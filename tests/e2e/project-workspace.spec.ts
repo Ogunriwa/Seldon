@@ -206,4 +206,39 @@ test.describe('Project Workspace Tabs & Memory Token Budget Guard', () => {
       await request.delete(`/api/projects/${projectId}`).catch(() => {});
     }
   });
+
+  test('keeps a long unbroken memory and the buttons inside the delete dialog', async ({ page, request }) => {
+    const createRes = await request.post('/api/projects', { data: { name: 'E2E Dialog Wrap Project' } });
+    expect(createRes.ok()).toBe(true);
+    const projectId: string = (await createRes.json()).id;
+
+    try {
+      // No spaces, so the browser has no natural place to wrap it.
+      const unbroken = 'hqefehquoefd;hqiefj' + 'x'.repeat(200);
+      const memRes = await request.post(`/api/projects/${projectId}/memories`, { data: { content: unbroken } });
+      expect(memRes.ok()).toBe(true);
+
+      await page.goto(`/projects/${projectId}`);
+      await page.getByRole('button', { name: 'Memory' }).click();
+      const memoryCard = page.locator('div.group', { hasText: 'hqefehquoefd' });
+      await memoryCard.hover();
+      await memoryCard.getByRole('button', { name: 'Delete memory' }).click();
+
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Delete memory?')).toBeVisible();
+
+      const box = (await dialog.boundingBox())!;
+      for (const target of [
+        dialog.getByText(/hqefehquoefd/),
+        dialog.getByRole('button', { name: 'Cancel' }),
+        dialog.getByRole('button', { name: 'Delete', exact: true }),
+      ]) {
+        const b = (await target.boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(box.x);
+        expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width);
+      }
+    } finally {
+      await request.delete(`/api/projects/${projectId}`).catch(() => {});
+    }
+  });
 });
