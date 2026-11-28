@@ -78,6 +78,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
         const threadRes = await request.post(`/api/projects/${projectId}/threads`, {
           data: {
             title: t.title,
+            model: 'gemma4:e4b',
             summary: t.summary,
           },
         });
@@ -222,7 +223,7 @@ test.describe('Project Workspace Responsive Breakpoint (768x1107 & Desktop Threa
       await expect(page.getByText('2024_Financial_Audit_Report.pdf')).toBeVisible();
 
       const librarySubtitle = page.getByText(
-        'Organize, add and include files and photos to chat',
+        'Add PDF, text, and code files to include in every chat',
       );
       await expect(librarySubtitle).toBeHidden();
 

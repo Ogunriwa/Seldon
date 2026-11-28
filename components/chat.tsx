@@ -18,9 +18,12 @@ import { StagedFiles, AttachmentBadges, type AttachmentInfo } from '@/components
 import { InlineError } from '@/components/ui/inline-error';
 import { ChevronDown, Paperclip, Plus, ArrowUp, ArrowDown, Sparkles, Square } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { composerAccept } from '@/lib/file-types';
+import { useOllamaModels } from '@/components/composer/use-ollama-models';
+import { useComposerFiles } from '@/components/composer/use-composer-files';
 
 type ChatProps = {
-  id?: string;
+  id: string;
   initialMessages?: UIMessage[];
   initialModel?: string;
   projectId?: string | null;
@@ -28,33 +31,24 @@ type ChatProps = {
   initialAttachments?: Record<string, AttachmentInfo[]>;
 };
 
-type StagedFile = { file: File; id: string };
 
-let fileIdCounter = 0;
-
-const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
-
-function isImageFile(file: File): boolean {
-  if (file.type.startsWith('image/')) return true;
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  return IMAGE_EXTENSIONS.includes(ext);
-}
-
-export function Chat({ id, initialMessages, initialModel, projectId: initialProjectId, projectName, initialAttachments }: ChatProps) {
+export function Chat({ id, initialMessages, initialModel, projectId, projectName, initialAttachments }: ChatProps) {
   // ── State & Refs ────────────────────────────────────────────────
-  // Local state for models, conversation ID, inputs, uploading, and active project.
-  const [models, setModels] = useState<string[]>([]);
-  const [model, setModel] = useState(initialModel ?? '');
-  const [modelsError, setModelsError] = useState<string | null>(null);
-  const [loadingModels, setLoadingModels] = useState(true);
-  const [conversationId, setConversationId] = useState(id);
+  // Installed models + vision support, and staged attachments (shared with the
+  // Home page and project Threads tab). The conversation's model is preferred.
+  const {
+    models,
+    selectedModel: model,
+    setSelectedModel: setModel,
+    loadingModels,
+    modelsError,
+    fetchModels,
+    visionSupported,
+  } = useOllamaModels(initialModel ?? '');
+  const { stagedFiles, setStagedFiles, uploadError, setUploadError, handleFileSelect, removeStagedFile } =
+    useComposerFiles(visionSupported);
   const [input, setInput] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(initialProjectId ?? null);
-  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [visionSupported, setVisionSupported] = useState(false);
   const [messageAttachments, setMessageAttachments] = useState<Record<string, AttachmentInfo[]>>(
     initialAttachments ?? {},
   );
@@ -72,23 +66,8 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
     }
   }, [input]);
 
-  // ── Project & Chat Init ──────────────────────────────────────────
-  // Listen for global project changes if not bound to a specific chat ID
-  useEffect(() => {
-    if (id) return;
-    const handler = (e: Event) => {
-      setActiveProjectId((e as CustomEvent).detail ?? null);
-    };
-    window.addEventListener('project-changed', handler);
-    return () => window.removeEventListener('project-changed', handler);
-  }, [id]);
-
   const modelRef = useRef(model);
   modelRef.current = model;
-  const conversationIdRef = useRef(conversationId);
-  conversationIdRef.current = conversationId;
-
-  const chatId = id ?? 'new';
   
   /*
    * ── useChat Integration ────────────────────────────────────────
@@ -99,62 +78,16 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
     api: '/api/chat',
     body: () => ({
       model: modelRef.current,
-      conversationId: conversationIdRef.current,
+      conversationId: id,
       pendingAttachmentIds: pendingAttachmentIds.current,
     }),
-  }), []);
+  }), [id]); // `id` never changes while mounted (the page renders <Chat key={id}>)
 
   const { messages, sendMessage, status, stop, error } = useChat({
-    id: chatId,
+    id,
     messages: initialMessages,
     transport,
   });
-
-  /*
-   * ── Fetch Models ───────────────────────────────────────────────
-   * Retrieves available Ollama models.
-   * → GET /api/models
-   */
-  const fetchModels = useCallback(() => {
-    setLoadingModels(true);
-    setModelsError(null);
-    fetch('/api/models')
-      .then(async (r) => {
-        const data = (await r.json().catch(() => ({}))) as {
-          models?: string[];
-          error?: string;
-        };
-        if (!r.ok) {
-          setModels([]);
-          setModelsError(data.error || `Server returned status ${r.status}`);
-          return;
-        }
-        const list = data.models ?? [];
-        setModels(list);
-        if (list.length === 0) {
-          setModelsError('No models found. Please pull a model first.');
-        } else {
-          // If the model is unset or no longer installed locally, fall back to the first available model
-          setModel((current) => {
-            if ((!current || !list.includes(current)) && list[0]) {
-              return list[0];
-            }
-            return current;
-          });
-        }
-      })
-      .catch(() => {
-        setModels([]);
-        setModelsError('Cannot connect to Ollama on 127.0.0.1:11434 — is Ollama running?');
-      })
-      .finally(() => {
-        setLoadingModels(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchModels();
-  }, [fetchModels]);
 
   const hasDispatchedPendingRef = useRef(false);
   useEffect(() => {
@@ -186,7 +119,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
    * requests a concise 3–6 word title from the local model in the background.
    */
   const titleGeneratedForRef = useRef<string | null>(
-    id && initialMessages && initialMessages.length >= 2 ? id : null,
+    initialMessages && initialMessages.length >= 2 ? id : null,
   );
   const prevStatusRef = useRef(status);
 
@@ -195,7 +128,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       prevStatusRef.current === 'streaming' || prevStatusRef.current === 'submitted';
     prevStatusRef.current = status;
 
-    const activeConvId = conversationIdRef.current;
+    const activeConvId = id;
     if (
       wasBusy &&
       status === 'ready' &&
@@ -240,30 +173,6 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       }
     }
   }, [status, messages]);
-
-  /*
-   * ── Detect Vision Capabilities ─────────────────────────────────
-   * Checks if the currently selected model supports image inputs.
-   * → GET /api/capabilities
-   */
-  useEffect(() => {
-    if (!model) {
-      setVisionSupported(false);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/capabilities?model=${encodeURIComponent(model)}`)
-      .then((r) => r.json())
-      .then((data: { vision?: boolean }) => {
-        if (!cancelled) setVisionSupported(Boolean(data.vision));
-      })
-      .catch(() => {
-        if (!cancelled) setVisionSupported(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [model]);
 
   /*
    * ── Intent-Based Auto-Scroll & "Jump to Latest" Pill ───────────
@@ -368,80 +277,18 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
     };
   }, []);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files;
-    if (!selected) return;
-
-    // Filter out images if the current model can't see them.
-    const incoming = Array.from(selected);
-    const blockedImages = visionSupported
-      ? []
-      : incoming.filter((f) => isImageFile(f));
-    const allowed = visionSupported
-      ? incoming
-      : incoming.filter((f) => !isImageFile(f));
-
-    const currentCount = stagedFiles.length;
-    const maxToAdd = 5 - currentCount;
-    const newFiles: StagedFile[] = allowed
-      .slice(0, maxToAdd)
-      .map((file) => ({ file, id: `staged-${++fileIdCounter}` }));
-
-    if (blockedImages.length > 0) {
-      setUploadError('The selected model does not support image inputs. Switch to a vision model to attach images.');
-    } else if (allowed.length > maxToAdd) {
-      setUploadError(`Maximum 5 files per message. ${allowed.length - maxToAdd} file(s) were not added.`);
-    } else {
-      setUploadError(null);
-    }
-
-    setStagedFiles((prev) => [...prev, ...newFiles]);
-
-    // Reset the input so the same file can be selected again
-    e.target.value = '';
-  }, [stagedFiles.length, visionSupported]);
-
-  const removeStagedFile = useCallback((id: string) => {
-    setStagedFiles((prev) => prev.filter((f) => f.id !== id));
-    setUploadError(null);
-  }, []);
-
   /*
    * ── Message & File Submission ──────────────────────────────────
-   * Handles creating the conversation (if needed), uploading files,
-   * and dispatching the message to useChat.
-   * -> POST /api/conversations (if new)
+   * Uploads any staged files, then dispatches the message to useChat.
+   * The conversation always exists already: <Chat> is only rendered by
+   * /c/[id], and new chats are created by the Home page or Threads tab.
    * -> POST /api/upload (if files are attached)
    */
   const submit = useCallback(async () => {
     const text = input.trim();
-    if ((!text && stagedFiles.length === 0) || !model || status !== 'ready' || creating || uploading) return;
+    if ((!text && stagedFiles.length === 0) || !model || status !== 'ready' || uploading) return;
     setInput('');
     setUploadError(null);
-
-    // Ensure conversation exists
-    if (!conversationIdRef.current) {
-      setCreating(true);
-      try {
-        const res = await fetch('/api/conversations', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model, firstMessage: text || '(file upload)', projectId: activeProjectId ?? undefined }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        setConversationId(data.id);
-        conversationIdRef.current = data.id;
-        window.history.replaceState(null, '', `/c/${data.id}`);
-        window.dispatchEvent(new CustomEvent('conversation-created'));
-      } catch (e) {
-        console.error('failed to create conversation', e);
-        setInput(text);
-        setCreating(false);
-        return;
-      }
-      setCreating(false);
-    }
 
     // Upload files if any
     let uploadedAttachments: AttachmentInfo[] = [];
@@ -449,20 +296,21 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       setUploading(true);
       try {
         const formData = new FormData();
-        formData.append('conversationId', conversationIdRef.current!);
+        formData.append('conversationId', id);
         for (const { file } of stagedFiles) {
           formData.append('files', file);
         }
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Failed to upload files (HTTP ${res.status})`);
         uploadedAttachments = data.attachments;
         // Store attachment IDs so the chat API can link them to the message
         pendingAttachmentIds.current = uploadedAttachments.map((a: AttachmentInfo) => a.id);
         setStagedFiles([]);
       } catch (e) {
         console.error('failed to upload files', e);
-        setUploadError('Failed to upload files. Please try again.');
+        // Show the server's reason (e.g. "Upload too large (77.0 MB)…") when there is one
+        setUploadError(e instanceof Error && e.message ? e.message : 'Failed to upload files. Please try again.');
         setUploading(false);
         setInput(text);
         return;
@@ -487,7 +335,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
         ['__pending__']: uploadedAttachments,
       }));
     }
-  }, [input, model, status, creating, uploading, sendMessage, stagedFiles, activeProjectId]);
+  }, [input, model, status, uploading, sendMessage, stagedFiles, id]);
 
   // When messages change, reconcile pending attachments with actual message IDs
   useEffect(() => {
@@ -509,9 +357,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
   const isEmpty = messages.length === 0;
   const hasContent = input.trim() || stagedFiles.length > 0;
 
-  const DOC_TYPES = '.txt,.md,.csv,.json,.pdf,.py,.ts,.js,.jsx,.tsx,.rs,.go,.java,.c,.cpp,.h,.rb,.sh,.yaml,.yml,.toml,.xml,.html,.css,.sql,.log,.env,.ini,.cfg,.conf,.mjs,.cjs,.graphql,.gql,.prisma,.swift,.kt,.scala,.r,.lua,.pl,.php,.ex,.zig,.dart,.makefile,.dockerfile,.hpp,.scss,.bash,.zsh,.fish';
-  const IMAGE_TYPES = '.png,.jpg,.jpeg,.webp,.gif';
-  const ACCEPTED_TYPES = visionSupported ? `${DOC_TYPES},${IMAGE_TYPES}` : DOC_TYPES;
+  const ACCEPTED_TYPES = composerAccept(visionSupported);
 
   // ── Input & Attachment Components ──────────────────────────────
   const fileInput = (
@@ -620,7 +466,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
       <div className="flex items-end justify-between w-full">
         <div className="flex items-center gap-[8px]">
           {attachButton}
-          {activeProjectId && (
+          {projectId && (
             <div className="bg-[#ededed] flex h-[32px] items-center px-[10px] py-[6px] rounded-full">
               <span className="text-[12px] font-medium text-[#111827] whitespace-nowrap">
                 {projectName || 'Project Workspace'}
@@ -643,7 +489,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
           ) : (
             <button
               type="submit"
-              disabled={!hasContent || !model || creating || uploading}
+              disabled={!hasContent || !model || uploading}
               aria-label="Send Message"
               className="bg-[#111827] text-white flex items-center justify-center rounded-full size-[34px] hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               title="Send Message"
@@ -707,7 +553,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
                 message={m}
                 isThinking={busy && i === messages.length - 1 && m.role === 'assistant'}
                 attachments={messageAttachments[m.id]}
-                isProjectThread={!!activeProjectId}
+                isProjectThread={!!projectId}
               />
             ))}
             {status === 'submitted' && (
@@ -747,7 +593,7 @@ export function Chat({ id, initialMessages, initialModel, projectId: initialProj
         )}
       </div>
 
-      <form className={cn("shrink-0 px-4 py-3", !activeProjectId && "bg-background")} onSubmit={onSubmit}>
+      <form className={cn("shrink-0 px-4 py-3", !projectId && "bg-background")} onSubmit={onSubmit}>
         <div className="mx-auto max-w-3xl">
           {modelsError && (
             <div className="mb-2 rounded-[12px] border border-amber-500/20 bg-amber-500/5 p-3 text-[12px] text-amber-700">

@@ -45,16 +45,13 @@ export function SideNav() {
   /*
    * Listen for app-wide conversation mutations so the list stays fresh
    * without polling. Dispatched by:
-   *   - components/chat.tsx            ('conversation-created')
    *   - components/home/home-view.tsx  ('conversations-changed')
    *   - components/chat/quick-chats-list.tsx ('conversations-changed' on delete)
    */
   useEffect(() => {
     const bump = () => setRefreshKey((k) => k + 1);
-    window.addEventListener('conversation-created', bump);
     window.addEventListener('conversations-changed', bump);
     return () => {
-      window.removeEventListener('conversation-created', bump);
       window.removeEventListener('conversations-changed', bump);
     };
   }, []);

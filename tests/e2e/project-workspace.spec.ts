@@ -140,4 +140,70 @@ test.describe('Project Workspace Tabs & Memory Token Budget Guard', () => {
       await request.delete(`/api/projects/${projectId}`).catch(() => {});
     }
   });
+
+  test('rejects oversized files and removes the new thread when its upload fails (A-1)', async ({
+    page,
+    request,
+  }) => {
+    const createRes = await request.post('/api/projects', {
+      data: { name: 'E2E Upload Guard Project' },
+    });
+    expect(createRes.ok()).toBe(true);
+    const projectId: string = (await createRes.json()).id;
+
+    try {
+      await page.route('**/api/models', (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ models: ['gemma4:e4b'] }),
+        }),
+      );
+
+      await page.goto(`/projects/${projectId}`);
+      // The workspace keeps more than one composer in the DOM; target the visible one.
+      const form = page.locator('form').filter({ visible: true }).filter({ has: page.getByPlaceholder('Write a Message') });
+      const composer = form.getByPlaceholder('Write a Message');
+      await expect(composer).toBeEnabled();
+      const fileInput = form.locator('input[type="file"]');
+
+      // 1. A file over 10 MB is turned away at selection and never staged
+      await fileInput.setInputFiles({
+        name: 'big.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.alloc(11 * 1024 * 1024),
+      });
+      await expect(form.getByRole('alert')).toContainText('"big.pdf" (11.0 MB) exceeds the 10 MB limit');
+      await expect(form.getByText('big.pdf', { exact: true })).toHaveCount(0);
+
+      // 2. If the upload fails after the thread is created, the thread is deleted again
+      await page.route('**/api/upload', (route) =>
+        route.fulfill({
+          status: 413,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Simulated upload failure' }),
+        }),
+      );
+      await fileInput.setInputFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('hello'),
+      });
+      await composer.fill('Summarize my notes');
+
+      const cleanup = page.waitForRequest(
+        (req) => req.method() === 'DELETE' && req.url().includes('/api/conversations/'),
+      );
+      await composer.press('Enter');
+      await cleanup;
+
+      await expect(form.getByRole('alert')).toContainText('Simulated upload failure');
+      await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`));
+
+      const threadsRes = await request.get(`/api/projects/${projectId}/threads`);
+      expect((await threadsRes.json()).threads).toHaveLength(0);
+    } finally {
+      await request.delete(`/api/projects/${projectId}`).catch(() => {});
+    }
+  });
 });

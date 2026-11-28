@@ -2,8 +2,9 @@ import { db } from '@/lib/db/client';
 import { attachments } from '@/lib/db/schema';
 import { eq, and, or, isNotNull } from 'drizzle-orm';
 import type { UIMessage } from 'ai';
-import path from 'path';
 import fs from 'fs';
+import { resolveUploadPath } from '@/lib/uploads';
+import { safeImageMediaType } from '@/lib/file-types';
 
 export async function injectVisionImages(messages: UIMessage[], conversationId: string, pendingAttachmentIds?: string[]) {
   const imageRows = await db
@@ -48,11 +49,13 @@ export async function injectVisionImages(messages: UIMessage[], conversationId: 
         await Promise.all(
           imgs.map(async (img) => {
             let base64 = img.data;
+            // Type from the stored file's safe extension, not the browser's claim
+            const mediaType = safeImageMediaType(img.filePath ?? '', img.mediaType);
+            if (!mediaType) return null;
             if (!base64 && img.filePath) {
+              const absPath = resolveUploadPath(img.filePath);
+              if (!absPath) return null; // outside data/uploads/
               try {
-                const absPath = path.isAbsolute(img.filePath)
-                  ? img.filePath
-                  : path.join(/*turbopackIgnore: true*/ process.cwd(), img.filePath);
                 const buf = await fs.promises.readFile(absPath);
                 base64 = buf.toString('base64');
               } catch (e) {
@@ -62,8 +65,8 @@ export async function injectVisionImages(messages: UIMessage[], conversationId: 
             if (!base64) return null;
             return {
               type: 'file' as const,
-              mediaType: img.mediaType,
-              url: `data:${img.mediaType};base64,${base64}`,
+              mediaType,
+              url: `data:${mediaType};base64,${base64}`,
             };
           }),
         )

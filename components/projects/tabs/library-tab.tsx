@@ -10,6 +10,7 @@ import {
 import { InlineError } from '@/components/ui/inline-error';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL } from '@/lib/upload-limits';
+import { DOCUMENT_ACCEPT, isDocumentFile } from '@/lib/file-types';
 
 // ── Types ────────────────────────────────────────────────────────────────
 export type LibraryFile = {
@@ -18,7 +19,6 @@ export type LibraryFile = {
   filename: string;
   mediaType: string;
   sizeBytes: number;
-  extractedText?: string | null;
   type: 'reference' | 'artifact' | 'weblink';
   url?: string | null;
   includeInContext: boolean;
@@ -298,7 +298,9 @@ export function LibraryTab({
     // Filter out oversized files and track errors
     const validFiles: File[] = [];
     for (const file of selectedFiles) {
-      if (file.size > MAX_FILE_SIZE_BYTES) {
+      if (!isDocumentFile(file.name, file.type)) {
+        batchErrors.push(`"${file.name}" is not a supported file type. Upload a PDF, text, or code file.`);
+      } else if (file.size > MAX_FILE_SIZE_BYTES) {
         batchErrors.push(`"${file.name}" exceeds the ${MAX_FILE_SIZE_LABEL} limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
       } else {
         validFiles.push(file);
@@ -470,6 +472,7 @@ export function LibraryTab({
         multiple
         ref={fileInputRef}
         onChange={handleFileUpload}
+        accept={DOCUMENT_ACCEPT}
         className="hidden"
       />
       {/* Header */}
@@ -479,7 +482,7 @@ export function LibraryTab({
             Project Library
           </p>
           <p className="hidden xl:block font-normal text-[#4b5563] dark:text-neutral-400 text-[14px] m-0 whitespace-nowrap">
-            Organize, add and include files and photos to chat
+            Add PDF, text, and code files to include in every chat
           </p>
         </div>
 
@@ -521,7 +524,7 @@ export function LibraryTab({
                 No documents uploaded
               </p>
               <p className="font-normal leading-[1.5] text-[#4b5563] text-[14px] m-0">
-                Upload files or photos to use as context
+                Upload PDF, text, or code files to use as context
               </p>
             </div>
           </div>

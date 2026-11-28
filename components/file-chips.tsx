@@ -9,8 +9,6 @@ export type AttachmentInfo = {
   filename: string;
   mediaType: string;
   sizeBytes: number;
-  extractedText?: string | null;
-  data?: string | null;
   error?: string | null;
 };
 
@@ -116,11 +114,8 @@ export function AttachmentBadges({
     <div className="flex flex-wrap gap-1.5 mb-2">
       {attachments.map((a) => {
         const isImage = isImageType(a.mediaType, a.filename);
-        const thumb = isImage
-          ? a.data
-            ? `data:${a.mediaType};base64,${a.data}`
-            : `/api/attachments/${a.id}`
-          : null;
+        // Served from disk (or legacy base64 rows) by /api/attachments/[id]
+        const thumb = isImage ? `/api/attachments/${a.id}` : null;
 
         return (
           <div

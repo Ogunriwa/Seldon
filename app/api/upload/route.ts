@@ -29,66 +29,31 @@ import {
   getContentLength,
 } from '@/lib/upload-limits';
 
+import {
+  IMAGE_EXTENSIONS,
+  getExtension,
+  isDocumentFile,
+  isImageFile as isImage,
+  safeImageMediaType,
+} from '@/lib/file-types';
+import { UPLOADS_DIR } from '@/lib/uploads';
+
 import path from 'path';
 import fs from 'fs';
 
 // ── File Type Configuration ──────────────────────────────────────────────
 // Size/count limits live in lib/upload-limits.ts (shared with next.config.ts).
+// Accepted file types live in lib/file-types.ts (shared with lib/extract.ts
+// and the composer file pickers), so what we accept is always what we can read.
 
 const uploadFieldsSchema = z.object({
   conversationId: z.string().trim().min(1, 'conversationId is required').max(128),
 });
 
-const ALLOWED_MIME_PREFIXES = [
-  'text/',
-  'application/json',
-  'application/xml',
-  'application/pdf',
-];
-
-// Image types handled separately — stored as raw files on disk in data/uploads/
-// for vision models, not text-extracted.
-const IMAGE_MIME_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-]);
-
-const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
-
-function isImage(mediaType: string, filename: string): boolean {
-  if (IMAGE_MIME_TYPES.has(mediaType)) return true;
-  return IMAGE_EXTENSIONS.has(getExtension(filename));
-}
-
-// Extensions treated as text regardless of MIME type (browsers often send
-// application/octet-stream for code files)
-const TEXT_EXTENSIONS = new Set([
-  '.txt', '.md', '.csv', '.json', '.log',
-  '.py', '.ts', '.js', '.jsx', '.tsx', '.mjs', '.cjs',
-  '.rs', '.go', '.java', '.c', '.cpp', '.h', '.hpp',
-  '.rb', '.sh', '.bash', '.zsh', '.fish',
-  '.yaml', '.yml', '.toml', '.xml', '.html', '.css', '.scss',
-  '.sql', '.graphql', '.gql', '.prisma',
-  '.env', '.ini', '.cfg', '.conf',
-  '.swift', '.kt', '.kts', '.scala', '.r', '.R',
-  '.lua', '.pl', '.pm', '.php', '.ex', '.exs',
-  '.zig', '.nim', '.v', '.d', '.dart',
-  '.dockerfile', '.makefile',
-]);
-
+// Images are stored as raw files in data/uploads/ for vision models;
+// documents (PDF, text, code) are text-extracted.
 function isAllowedFile(mediaType: string, filename: string): boolean {
-  if (ALLOWED_MIME_PREFIXES.some((p) => mediaType.startsWith(p))) return true;
-  if (isImage(mediaType, filename)) return true;
-  const ext = '.' + filename.split('.').pop()?.toLowerCase();
-  return TEXT_EXTENSIONS.has(ext);
-}
-
-function getExtension(filename: string): string {
-  const base = path.basename(filename);
-  const dotIdx = base.lastIndexOf('.');
-  return dotIdx !== -1 ? base.slice(dotIdx).toLowerCase() : '';
+  return isImage(filename, mediaType) || isDocumentFile(filename, mediaType);
 }
 
 const MIME_TO_IMAGE_EXT: Record<string, string> = {
@@ -184,7 +149,7 @@ export async function POST(req: Request) {
     error: string | null;
   }> = [];
 
-  const uploadsDir = path.join(process.cwd(), 'data', 'uploads');
+  const uploadsDir = UPLOADS_DIR;
   await fs.promises.mkdir(uploadsDir, { recursive: true });
 
   for (const file of files) {
@@ -227,7 +192,7 @@ export async function POST(req: Request) {
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      if (isImage(mediaType, filename)) {
+      if (isImage(filename, mediaType)) {
         // Option A: Write file to data/uploads/${id}${ext} with sanitized extension
         const ext = getSafeImageExtension(mediaType, filename);
         const diskPath = path.resolve(uploadsDir, `${id}${ext}`);
@@ -240,7 +205,9 @@ export async function POST(req: Request) {
         results.push({
           id,
           filename,
-          mediaType,
+          // Store the type implied by the safe extension, not the browser's
+          // claim, so the file is always served back as an image.
+          mediaType: safeImageMediaType(filename, mediaType) ?? 'image/png',
           sizeBytes,
           extractedText: null,
           data: null,
@@ -292,5 +259,14 @@ export async function POST(req: Request) {
     });
   }
 
-  return Response.json({ attachments: results });
+  // Send back metadata only; the extracted text stays server-side for chat context.
+  return Response.json({
+    attachments: results.map(({ id, filename, mediaType, sizeBytes, error }) => ({
+      id,
+      filename,
+      mediaType,
+      sizeBytes,
+      error,
+    })),
+  });
 }

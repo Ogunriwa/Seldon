@@ -41,11 +41,13 @@ test.describe('Project Knowledge Retrieval & Chat Context Recall (Phase 10 Flow 
         expect(libRes.ok()).toBe(true);
         const libData = await libRes.json();
         const activeDoc = libData.files.find(
-          (f: { filename: string; includeInContext: boolean; extractedText?: string }) =>
+          (f: { filename: string; includeInContext: boolean }) =>
             f.filename === 'blue-heron.txt' && f.includeInContext === true
         );
         expect(activeDoc).toBeDefined();
-        expect(activeDoc.extractedText).toContain('BLUE-HERON-42');
+        // The list is metadata only (audit A-5); the document text stays server-side.
+        // That the text reaches the model is covered by the context-assembly integration tests.
+        expect(activeDoc).not.toHaveProperty('extractedText');
 
         chatRequestCaptured = true;
 

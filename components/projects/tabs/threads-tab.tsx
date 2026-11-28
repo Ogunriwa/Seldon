@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, ArrowUp, ChevronDown } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
 import { StagedFiles } from '@/components/file-chips';
 import { InlineError } from '@/components/ui/inline-error';
+import { composerAccept } from '@/lib/file-types';
+import { useOllamaModels } from '@/components/composer/use-ollama-models';
+import { useComposerFiles } from '@/components/composer/use-composer-files';
 
 export type ThreadItem = {
   id: string;
@@ -18,9 +21,6 @@ export type ThreadItem = {
   updatedAt: string | Date;
 };
 
-type StagedFile = { file: File; id: string };
-let fileIdCounter = 0;
-const isImageFile = (file: File) => file.type.startsWith('image/') || file.name.match(/\.(jpg|jpeg|png|gif|webp)$/i);
 
 function formatRelativeTime(dateInput: string | Date): string {
   const date = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
@@ -49,16 +49,14 @@ export function ThreadsTab({
   // ── State & Context ──────────────────────────────────────────
   const [threads, setThreads] = useState<ThreadItem[]>(initialThreads);
   const [message, setMessage] = useState('');
-  const [models, setModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState('');
-  const [loadingModels, setLoadingModels] = useState(true);
-  const [modelsError, setModelsError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-  
-  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [visionSupported, setVisionSupported] = useState(false);
-  
+  // Installed models + vision support, and staged attachments (shared with
+  // the Home page and the chat page)
+  const { models, selectedModel, setSelectedModel, loadingModels, modelsError, fetchModels, visionSupported } =
+    useOllamaModels();
+  const { stagedFiles, uploadError, setUploadError, handleFileSelect, removeStagedFile } =
+    useComposerFiles(visionSupported);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { openTab } = useTabs();
@@ -75,102 +73,7 @@ export function ThreadsTab({
     return dateB - dateA;
   });
 
-  // ── Effects ──────────────────────────────────────────
-  const fetchModels = useCallback(() => {
-    setLoadingModels(true);
-    setModelsError(null);
-    fetch('/api/models')
-      .then(async (r) => {
-        const data = (await r.json().catch(() => ({}))) as {
-          models?: string[];
-          error?: string;
-        };
-        if (!r.ok) {
-          setModels([]);
-          setSelectedModel('');
-          setModelsError(data.error || `Server returned status ${r.status}`);
-          return;
-        }
-        const list = data.models ?? [];
-        setModels(list);
-        if (list.length === 0) {
-          setSelectedModel('');
-          setModelsError('No models found. Please pull a model first.');
-        } else {
-          setSelectedModel((curr) =>
-            curr && list.includes(curr) ? curr : list[0],
-          );
-        }
-      })
-      .catch(() => {
-        setModels([]);
-        setSelectedModel('');
-        setModelsError('Cannot connect to Ollama on 127.0.0.1:11434 — is Ollama running?');
-      })
-      .finally(() => {
-        setLoadingModels(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchModels();
-  }, [fetchModels]);
-
-  useEffect(() => {
-    if (!selectedModel) {
-      setVisionSupported(false);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/capabilities?model=${encodeURIComponent(selectedModel)}`)
-      .then((r) => r.json())
-      .then((data: { vision?: boolean }) => {
-        if (!cancelled) setVisionSupported(Boolean(data.vision));
-      })
-      .catch(() => {
-        if (!cancelled) setVisionSupported(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedModel]);
-
   // ── Handlers ──────────────────────────────────────────
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files;
-    if (!selected) return;
-
-    const incoming = Array.from(selected);
-    const blockedImages = visionSupported
-      ? []
-      : incoming.filter((f) => isImageFile(f));
-    const allowed = visionSupported
-      ? incoming
-      : incoming.filter((f) => !isImageFile(f));
-
-    const currentCount = stagedFiles.length;
-    const maxToAdd = 5 - currentCount;
-    const newFiles: StagedFile[] = allowed
-      .slice(0, maxToAdd)
-      .map((file) => ({ file, id: `staged-${++fileIdCounter}` }));
-
-    if (blockedImages.length > 0) {
-      setUploadError('The selected model does not support image inputs. Switch to a vision model to attach images.');
-    } else if (allowed.length > maxToAdd) {
-      setUploadError(`Maximum 5 files per message. ${allowed.length - maxToAdd} file(s) were not added.`);
-    } else {
-      setUploadError(null);
-    }
-
-    setStagedFiles((prev) => [...prev, ...newFiles]);
-    e.target.value = '';
-  }, [stagedFiles.length, visionSupported]);
-
-  const removeStagedFile = useCallback((id: string) => {
-    setStagedFiles((prev) => prev.filter((f) => f.id !== id));
-    setUploadError(null);
-  }, []);
-
   const handleOpenThread = (thread: ThreadItem) => {
     openTab({
       id: `/c/${thread.id}`,
@@ -191,7 +94,9 @@ export function ThreadsTab({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: trimmed ? trimmed.slice(0, 40) : 'New Thread',
+          // Send the full prompt; the server turns it into a clean title at a word
+          // boundary (deriveInitialTitle), which the LLM title step also recognizes.
+          title: trimmed || 'New Thread',
           model: selectedModel,
         }),
       });
@@ -211,6 +116,9 @@ export function ThreadsTab({
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
         const uploadData = await uploadRes.json().catch(() => ({}));
         if (!uploadRes.ok) {
+          // The thread was already created above; delete it so a failed
+          // upload doesn't leave an empty thread in the project.
+          await fetch(`/api/conversations/${data.id}`, { method: 'DELETE' }).catch(() => {});
           throw new Error(uploadData.error || `Failed to upload attachments (HTTP ${uploadRes.status})`);
         }
         if (uploadData.attachments) {
@@ -367,7 +275,7 @@ export function ThreadsTab({
                   className="hidden"
                   onChange={handleFileSelect}
                   title="Select files"
-                  accept=".txt,.pdf,.md,.csv,.json,image/*"
+                  accept={composerAccept(visionSupported)}
                 />
                 <button
                   type="button"

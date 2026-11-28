@@ -40,8 +40,8 @@ export async function GET(
   return Response.json({ conversation, messages: msgs });
 }
 
-import path from 'path';
 import fs from 'fs';
+import { resolveUploadPath } from '@/lib/uploads';
 
 // ── PATCH: Rename a conversation ─────────────────────────────────────────
 const patchSchema = z.object({
@@ -105,12 +105,9 @@ export async function DELETE(
 
   // 3. Clean up physical files from disk (Option A)
   for (const { filePath } of filesToDelete) {
-    if (filePath) {
-      const absPath = path.isAbsolute(filePath)
-        ? filePath
-        : path.join(/*turbopackIgnore: true*/ process.cwd(), filePath);
-      fs.promises.unlink(absPath).catch(() => {});
-    }
+    // resolveUploadPath returns null for anything outside data/uploads/
+    const absPath = filePath ? resolveUploadPath(filePath) : null;
+    if (absPath) fs.promises.unlink(absPath).catch(() => {});
   }
 
   return Response.json({ ok: true });

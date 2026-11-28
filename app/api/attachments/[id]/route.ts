@@ -2,10 +2,25 @@ import { db } from '@/lib/db/client';
 import { attachments } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import path from 'path';
 import fs from 'fs';
+import { resolveUploadPath } from '@/lib/uploads';
+import { safeImageMediaType } from '@/lib/file-types';
 
 const attachmentIdSchema = z.string().trim().min(1).max(128);
+
+/*
+ * Only ever serve image types. The type comes from the stored file's safe
+ * extension (or a known image MIME type), never from the browser's original
+ * claim, and `nosniff` stops the browser from guessing a different type, so an
+ * attachment can't be rendered as HTML or script on Seldon's own origin.
+ */
+function imageHeaders(contentType: string) {
+  return {
+    'Content-Type': contentType,
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=31536000, immutable',
+  };
+}
 
 export async function GET(
   _req: Request,
@@ -34,23 +49,15 @@ export async function GET(
 
   // 1. Preferred Option A: Stream directly from local disk with strict path containment
   if (att.filePath) {
-    const uploadsRoot = path.resolve(/*turbopackIgnore: true*/ process.cwd(), 'data', 'uploads');
-    const absPath = path.isAbsolute(att.filePath)
-      ? path.resolve(att.filePath)
-      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), att.filePath);
-
-    if (!absPath.startsWith(uploadsRoot + path.sep)) {
+    const absPath = resolveUploadPath(att.filePath);
+    if (!absPath) {
       return new Response('Forbidden: Attachment path outside uploads directory', { status: 403 });
     }
 
     try {
       const buffer = await fs.promises.readFile(absPath);
-      return new Response(buffer, {
-        headers: {
-          'Content-Type': att.mediaType || 'application/octet-stream',
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
+      const contentType = safeImageMediaType(absPath, att.mediaType) ?? 'application/octet-stream';
+      return new Response(buffer, { headers: imageHeaders(contentType) });
     } catch {
       return new Response('File not found on disk', { status: 404 });
     }
@@ -59,12 +66,8 @@ export async function GET(
   // 2. Fallback for historical rows stored as base64 in data column
   if (att.data) {
     const buffer = Buffer.from(att.data, 'base64');
-    return new Response(buffer, {
-      headers: {
-        'Content-Type': att.mediaType || 'application/octet-stream',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
-    });
+    const contentType = safeImageMediaType('', att.mediaType) ?? 'application/octet-stream';
+    return new Response(buffer, { headers: imageHeaders(contentType) });
   }
 
   return new Response('No image data found', { status: 404 });

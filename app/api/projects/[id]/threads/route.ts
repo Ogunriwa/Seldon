@@ -15,6 +15,7 @@ import { eq, desc } from 'drizzle-orm';
 import { generateId } from 'ai';
 import { z } from 'zod';
 import { deriveInitialTitle } from '@/lib/chat/title';
+import { projectExists, projectNotFound } from '@/lib/db/lookups';
 
 // ── GET: List Threads ───────────────────────────────────────────────────────
 /* 
@@ -39,8 +40,11 @@ export async function GET(
 // ── POST: Create Thread ─────────────────────────────────────────────────────
 // Schema for thread creation
 const createThreadSchema = z.object({
-  title: z.string().min(1).max(150).optional(),
-  model: z.string().optional(),
+  // The user's first prompt; shortened below by deriveInitialTitle.
+  title: z.string().min(1).max(20000).optional(),
+  // Required: the client always sends the selected model. There is no safe
+  // default, since any hardcoded name may not be installed in Ollama.
+  model: z.string().trim().min(1, 'model is required').max(200),
   summary: z.string().optional(),
   tags: z.array(z.string()).optional(),
 });
@@ -55,13 +59,14 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: projectId } = await params;
+  if (!(await projectExists(projectId))) return projectNotFound();
   const body = await req.json().catch(() => ({}));
   const parsed = createThreadSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: parsed.error.message }, { status: 400 });
   }
 
-  const model = parsed.data.model || 'qwen2.5:latest';
+  const { model } = parsed.data;
   const threadId = generateId();
   const now = new Date();
   const title = parsed.data.title ? deriveInitialTitle(parsed.data.title, 'New Thread') : 'New Thread';

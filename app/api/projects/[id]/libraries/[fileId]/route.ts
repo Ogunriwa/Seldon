@@ -18,7 +18,7 @@ import { z } from 'zod';
 // Schema for updating library entries
 const patchSchema = z.object({
   includeInContext: z.boolean().optional(),
-  filename: z.string().optional(),
+  filename: z.string().trim().min(1, 'filename cannot be empty').max(255).optional(),
 });
 
 /* 

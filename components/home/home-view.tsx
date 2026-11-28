@@ -2,7 +2,7 @@
 
 // ── Imports & React State ──────────────────────────────────────
 // Core React functionality, icons, and contextual hooks for tabs/routing
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, ArrowRight, ArrowUp, ChevronDown } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
@@ -14,12 +14,9 @@ import {
   type ComingSoonFeature,
 } from '@/components/ui/coming-soon-dialog';
 import { InlineError } from '@/components/ui/inline-error';
-import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL, formatMegabytes } from '@/lib/upload-limits';
-
-type StagedFile = { file: File; id: string };
-let homeFileIdCounter = 0;
-const isImageFile = (file: File) =>
-  file.type.startsWith('image/') || Boolean(file.name.match(/\.(jpg|jpeg|png|gif|webp)$/i));
+import { composerAccept } from '@/lib/file-types';
+import { useOllamaModels } from '@/components/composer/use-ollama-models';
+import { useComposerFiles } from '@/components/composer/use-composer-files';
 
 // ── Home View Dashboard ─────────────────────────────────────────
 /*
@@ -31,138 +28,19 @@ export function HomeView() {
   // ── State Declarations ────────────────────────────────────────
   // Message input, LLM models list, staged attachments, and UI modal states
   const [message, setMessage] = useState('');
-  const [models, setModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState('');
-  const [loadingModels, setLoadingModels] = useState(true);
-  const [modelsError, setModelsError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([]);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [visionSupported, setVisionSupported] = useState(false);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [comingSoonFeature, setComingSoonFeature] = useState<ComingSoonFeature | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { openTab } = useTabs();
   const { isOpen } = useSidebar();
-
-  // ── Effects & Data Fetching ───────────────────────────────────
-  /*
-   * On mount, fetch the list of available models to populate the composer dropdown.
-   */
-  const fetchModels = useCallback(() => {
-    setLoadingModels(true);
-    setModelsError(null);
-    // → GET /api/models — handled by app/api/models/route.ts
-    fetch('/api/models')
-      .then(async (r) => {
-        const data = (await r.json().catch(() => ({}))) as {
-          models?: string[];
-          error?: string;
-        };
-        if (!r.ok) {
-          setModels([]);
-          setSelectedModel('');
-          setModelsError(data.error || `Server returned status ${r.status}`);
-          return;
-        }
-        const list = data.models ?? [];
-        setModels(list);
-        if (list.length === 0) {
-          setSelectedModel('');
-          setModelsError('No models found. Please pull a model first.');
-        } else {
-          setSelectedModel((curr) =>
-            curr && list.includes(curr) ? curr : list[0],
-          );
-        }
-      })
-      .catch(() => {
-        setModels([]);
-        setSelectedModel('');
-        setModelsError('Cannot connect to Ollama on 127.0.0.1:11434 — is Ollama running?');
-      })
-      .finally(() => {
-        setLoadingModels(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    fetchModels();
-  }, [fetchModels]);
-
-  useEffect(() => {
-    if (!selectedModel) {
-      setVisionSupported(false);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/capabilities?model=${encodeURIComponent(selectedModel)}`)
-      .then((r) => r.json())
-      .then((data: { vision?: boolean }) => {
-        if (!cancelled) setVisionSupported(Boolean(data.vision));
-      })
-      .catch(() => {
-        if (!cancelled) setVisionSupported(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedModel]);
-
-  const handleFileSelect = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const selected = e.target.files;
-      if (!selected) return;
-
-      const incoming = Array.from(selected);
-      // Drop files over the per-file limit before they're staged, so an
-      // oversized file is caught here instead of failing at send time.
-      const tooBig = incoming.filter((f) => f.size > MAX_FILE_SIZE_BYTES);
-      const sized = incoming.filter((f) => f.size <= MAX_FILE_SIZE_BYTES);
-      const blockedImages = visionSupported
-        ? []
-        : sized.filter((f) => isImageFile(f));
-      const allowed = visionSupported
-        ? sized
-        : sized.filter((f) => !isImageFile(f));
-
-      const currentCount = stagedFiles.length;
-      const maxToAdd = 5 - currentCount;
-      const newFiles: StagedFile[] = allowed
-        .slice(0, maxToAdd)
-        .map((file) => ({ file, id: `home-staged-${++homeFileIdCounter}` }));
-
-      if (tooBig.length > 0) {
-        setUploadError(
-          `${tooBig
-            .map((f) => `"${f.name}" (${formatMegabytes(f.size)})`)
-            .join(', ')} ${tooBig.length > 1 ? 'exceed' : 'exceeds'} the ${MAX_FILE_SIZE_LABEL} limit and ${
-            tooBig.length > 1 ? 'were' : 'was'
-          } not added.`
-        );
-      } else if (blockedImages.length > 0) {
-        setUploadError(
-          'The selected model does not support image inputs. Switch to a vision model to attach images.'
-        );
-      } else if (allowed.length > maxToAdd) {
-        setUploadError(
-          `Maximum 5 files per message. ${allowed.length - maxToAdd} file(s) were not added.`
-        );
-      } else {
-        setUploadError(null);
-      }
-
-      setStagedFiles((prev) => [...prev, ...newFiles]);
-      e.target.value = '';
-    },
-    [stagedFiles.length, visionSupported]
-  );
-
-  const removeStagedFile = useCallback((id: string) => {
-    setStagedFiles((prev) => prev.filter((f) => f.id !== id));
-    setUploadError(null);
-  }, []);
+  // Installed models + vision support, and staged attachments (shared with
+  // the project Threads tab and the chat page)
+  const { models, selectedModel, setSelectedModel, loadingModels, modelsError, fetchModels, visionSupported } =
+    useOllamaModels();
+  const { stagedFiles, uploadError, setUploadError, handleFileSelect, removeStagedFile } =
+    useComposerFiles(visionSupported);
 
   // ── Interaction Handlers ──────────────────────────────────────
   /*
@@ -277,14 +155,18 @@ export function HomeView() {
                   <button
                     onClick={() => setIsProjectModalOpen(true)}
                     title="New Project"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    type="button"
+                    aria-label="New project"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <Plus className="w-[9px] h-[9px] stroke-[2.5]" />
                   </button>
                   <button
                     onClick={() => navigateTo('/projects', 'Projects')}
                     title="Open Projects"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    type="button"
+                    aria-label="Open projects"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <ArrowRight className="w-[8px] h-[8px] stroke-[2.5]" />
                   </button>
@@ -307,7 +189,8 @@ export function HomeView() {
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Playground'); }}
                     title="Playground coming soon"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    aria-label="New playground (coming soon)"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <Plus className="w-[9px] h-[9px] stroke-[2.5]" />
                   </button>
@@ -315,7 +198,8 @@ export function HomeView() {
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Playground'); }}
                     title="Playground coming soon"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    aria-label="Open playground (coming soon)"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <ArrowRight className="w-[8px] h-[8px] stroke-[2.5]" />
                   </button>
@@ -338,7 +222,8 @@ export function HomeView() {
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Agents'); }}
                     title="Agents coming soon"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    aria-label="New agent (coming soon)"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#111827] text-white flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <Plus className="w-[9px] h-[9px] stroke-[2.5]" />
                   </button>
@@ -346,7 +231,8 @@ export function HomeView() {
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setComingSoonFeature('Agents'); }}
                     title="Agents coming soon"
-                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer"
+                    aria-label="Open agents (coming soon)"
+                    className="w-[18.14px] h-[18.14px] rounded-full bg-[#F2F2F2] text-[#111827] flex items-center justify-center hover:scale-110 active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   >
                     <ArrowRight className="w-[8px] h-[8px] stroke-[2.5]" />
                   </button>
@@ -594,7 +480,7 @@ export function HomeView() {
                   className="hidden"
                   onChange={handleFileSelect}
                   title="Select files"
-                  accept=".txt,.pdf,.md,.csv,.json,image/*"
+                  accept={composerAccept(visionSupported)}
                 />
                 {/* Attach File (+) Button (Figma node 733:3318) */}
                 <button

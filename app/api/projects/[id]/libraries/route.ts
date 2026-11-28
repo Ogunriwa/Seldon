@@ -17,6 +17,8 @@ import { eq, desc } from 'drizzle-orm';
 import { generateId } from 'ai';
 import { z } from 'zod';
 import { extractText } from '@/lib/extract';
+import { isDocumentFile } from '@/lib/file-types';
+import { projectExists, projectNotFound } from '@/lib/db/lookups';
 import {
   MAX_FILE_SIZE_BYTES,
   MAX_FILE_SIZE_LABEL,
@@ -38,8 +40,22 @@ export async function GET(
   const url = new URL(req.url);
   const typeFilter = url.searchParams.get('type');
 
+  // Metadata only: `extractedText` is used server-side for chat context and
+  // can be megabytes per file, so it is never sent to the browser.
   const rows = await db
-    .select()
+    .select({
+      id: libraries.id,
+      projectId: libraries.projectId,
+      filename: libraries.filename,
+      url: libraries.url,
+      mediaType: libraries.mediaType,
+      sizeBytes: libraries.sizeBytes,
+      type: libraries.type,
+      includeInContext: libraries.includeInContext,
+      addedBy: libraries.addedBy,
+      createdAt: libraries.createdAt,
+      updatedAt: libraries.updatedAt,
+    })
     .from(libraries)
     .where(eq(libraries.projectId, projectId))
     .orderBy(desc(libraries.createdAt));
@@ -62,6 +78,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: projectId } = await params;
+  if (!(await projectExists(projectId))) return projectNotFound();
   const contentType = req.headers.get('content-type') || '';
 
   const now = new Date();
@@ -105,14 +122,32 @@ export async function POST(
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    let extractedContent: string | null = null;
+    // Guard 4: only documents Seldon can read. Library files are only ever
+    // used as text context, so an image, .docx, etc. would sit in the library
+    // looking "included" while the model never sees it.
+    if (!isDocumentFile(file.name, file.type)) {
+      return Response.json(
+        { error: `"${file.name}" is not a supported file type. Upload a PDF, text, or code file.` },
+        { status: 415 },
+      );
+    }
 
+    // Guard 5: the file must yield readable text (catches damaged or
+    // password-protected PDFs, and scanned PDFs that contain no text layer).
+    const buffer = Buffer.from(await file.arrayBuffer());
+    let extractedContent: string;
     try {
       const res = await extractText(buffer, file.name, file.type);
+      if (res.error || !res.text?.trim()) {
+        return Response.json(
+          { error: res.error ?? `No readable text found in "${file.name}". Scanned PDFs aren't supported.` },
+          { status: 422 },
+        );
+      }
       extractedContent = res.text;
     } catch (e) {
       console.error('File extraction error:', e);
+      return Response.json({ error: `Could not read "${file.name}".` }, { status: 422 });
     }
 
     const fileId = generateId();

@@ -15,7 +15,7 @@ import { projects, conversations, attachments } from '@/lib/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import fs from 'fs';
-import path from 'path';
+import { resolveUploadPath } from '@/lib/uploads';
 
 // ── GET: Retrieve Project ───────────────────────────────────────────────────
 /* 
@@ -101,38 +101,39 @@ export async function DELETE(
 ) {
   const { id } = await params;
 
+  // 1. Collect disk paths for image attachments in this project's threads
+  //    BEFORE the rows are cascade-deleted.
   const projectThreads = await db
     .select({ id: conversations.id })
     .from(conversations)
     .where(eq(conversations.projectId, id));
 
-  if (projectThreads.length > 0) {
-    const threadIds = projectThreads.map((t) => t.id);
-    const filesToDelete = await db
-      .select({ filePath: attachments.filePath })
-      .from(attachments)
-      .where(inArray(attachments.conversationId, threadIds));
+  const filesToDelete =
+    projectThreads.length > 0
+      ? await db
+          .select({ filePath: attachments.filePath })
+          .from(attachments)
+          .where(inArray(attachments.conversationId, projectThreads.map((t) => t.id)))
+      : [];
 
-    for (const f of filesToDelete) {
-      if (f.filePath) {
-        try {
-          const fullPath = path.resolve(/*turbopackIgnore: true*/ process.cwd(), f.filePath);
-          if (fs.existsSync(fullPath)) {
-            await fs.promises.unlink(fullPath);
-          }
-        } catch (err) {
-          console.error(`Failed to delete attachment file ${f.filePath}:`, err);
-        }
-      }
-    }
-  }
-
+  // 2. Delete the project (SQLite cascades to threads, messages, attachments,
+  //    libraries, and memories). Stop here if it didn't exist.
   const result = await db
     .delete(projects)
     .where(eq(projects.id, id));
 
   if (result.changes === 0) {
     return Response.json({ error: 'Not found' }, { status: 404 });
+  }
+
+  // 3. Only now remove the files, and only ones inside data/uploads/.
+  for (const { filePath } of filesToDelete) {
+    const absPath = filePath ? resolveUploadPath(filePath) : null;
+    if (absPath) {
+      await fs.promises.unlink(absPath).catch((err) => {
+        if (err.code !== 'ENOENT') console.error(`Failed to delete attachment file ${filePath}:`, err);
+      });
+    }
   }
 
   return Response.json({ ok: true });

@@ -12,6 +12,7 @@ import {
 import { InlineError } from '@/components/ui/inline-error';
 import { useTabs } from '@/lib/tabs-context';
 import { MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_LABEL, formatMegabytes } from '@/lib/upload-limits';
+import { DOCUMENT_ACCEPT, isDocumentFile } from '@/lib/file-types';
 
 export function StartProjectModal({
   isOpen,
@@ -132,24 +133,36 @@ export function StartProjectModal({
   };
 
   // ── File Selection ──────────────────────────────────────────
-  // Keeps files within the size limit and reports any that are too large,
-  // so an oversized file is caught before a project is ever created.
+  // Keeps readable files within the size limit and reports the rest, so a
+  // bad file is caught before a project is ever created.
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
     const selected = Array.from(e.target.files);
-    const accepted = selected.filter((f) => f.size <= MAX_FILE_SIZE_BYTES);
-    const rejected = selected.filter((f) => f.size > MAX_FILE_SIZE_BYTES);
+    const unsupported = selected.filter((f) => !isDocumentFile(f.name, f.type));
+    const supported = selected.filter((f) => isDocumentFile(f.name, f.type));
+    const accepted = supported.filter((f) => f.size <= MAX_FILE_SIZE_BYTES);
+    const rejected = supported.filter((f) => f.size > MAX_FILE_SIZE_BYTES);
+
+    const errors: string[] = [];
+    if (unsupported.length > 0) {
+      errors.push(
+        `${unsupported.map((f) => `"${f.name}"`).join(', ')} ${
+          unsupported.length > 1 ? 'are not supported file types' : 'is not a supported file type'
+        }. Upload a PDF, text, or code file.`
+      );
+    }
+    if (rejected.length > 0) {
+      errors.push(
+        `${rejected
+          .map((f) => `"${f.name}" (${formatMegabytes(f.size)})`)
+          .join(', ')} ${rejected.length > 1 ? 'exceed' : 'exceeds'} the ${MAX_FILE_SIZE_LABEL} limit and ${
+          rejected.length > 1 ? 'were' : 'was'
+        } not added.`
+      );
+    }
 
     setFiles(accepted);
-    setSubmitError(
-      rejected.length > 0
-        ? `${rejected
-            .map((f) => `"${f.name}" (${formatMegabytes(f.size)})`)
-            .join(', ')} ${rejected.length > 1 ? 'exceed' : 'exceeds'} the ${MAX_FILE_SIZE_LABEL} limit and ${
-            rejected.length > 1 ? 'were' : 'was'
-          } not added.`
-        : null
-    );
+    setSubmitError(errors.length > 0 ? errors.join(' ') : null);
     // Clear the input so re-picking the same file fires onChange again
     e.target.value = '';
   };
@@ -228,6 +241,7 @@ export function StartProjectModal({
               multiple
               ref={fileInputRef}
               onChange={handleFileSelect}
+              accept={DOCUMENT_ACCEPT}
               className="hidden"
             />
             <button

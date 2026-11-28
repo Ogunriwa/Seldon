@@ -18,6 +18,7 @@ import { OLLAMA_BASE, getModelCapabilities } from '@/lib/ollama';
 import { buildChatContext } from '@/lib/chat/context';
 import { injectVisionImages } from '@/lib/chat/vision';
 import { persistMessages, persistUserTurn } from '@/lib/chat/persist';
+import { conversationExists, conversationNotFound } from '@/lib/db/lookups';
 
 export const maxDuration = 300; // Increased to allow long contexts to prefill
 
@@ -56,6 +57,8 @@ export async function POST(req: Request) {
     conversationId,
     pendingAttachmentIds,
   } = parsed.data as ChatRequest;
+
+  if (!(await conversationExists(conversationId))) return conversationNotFound();
 
   try {
     // 1. Eagerly persist the user's message and link attachments BEFORE inference starts

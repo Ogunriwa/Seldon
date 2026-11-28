@@ -2,6 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus, MessageSquare, Trash2, Clock } from 'lucide-react';
 import { useTabs } from '@/lib/tabs-context';
@@ -32,17 +33,21 @@ export function QuickChatsList({
   const { openTab, closeTab } = useTabs();
 
   // ── Event Handlers ─────────────────────────────────────────────────
-  const handleOpenChat = (chat: QuickChatItem) => {
+  // The row's <Link> does the navigation; this just registers the workspace
+  // tab. Modifier clicks (Cmd/Ctrl/Shift) open a new browser tab instead, so
+  // they shouldn't add an app tab.
+  const handleOpenChat = (e: React.MouseEvent, chat: QuickChatItem) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     openTab({
       id: `/c/${chat.id}`,
       title: chat.title,
       href: `/c/${chat.id}`,
     });
-    router.push(`/c/${chat.id}`);
   };
 
   const requestDelete = (e: React.MouseEvent, chat: QuickChatItem) => {
-    // Stop the click from bubbling to the row, which would open the chat.
+    // Don't let the click reach the row's link, which would open the chat.
+    e.preventDefault();
     e.stopPropagation();
     setDeleteError(null);
     setPendingDeleteChat(chat);
@@ -118,8 +123,7 @@ export function QuickChatsList({
             {chats.map((chat) => (
               <div
                 key={chat.id}
-                onClick={() => handleOpenChat(chat)}
-                className="group flex items-center justify-between rounded-[12px] border border-border/70 bg-card px-4 py-3.5 text-sm shadow-2xs transition-all hover:border-border hover:bg-muted/20 cursor-pointer"
+                className="group relative flex items-center justify-between rounded-[12px] border border-border/70 bg-card px-4 py-3.5 text-sm shadow-2xs transition-all hover:border-border hover:bg-muted/20 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring/50"
               >
                 <div className="flex items-center gap-3 truncate">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-muted text-muted-foreground group-hover:text-foreground">
@@ -127,7 +131,15 @@ export function QuickChatsList({
                   </div>
                   <div className="truncate">
                     <h4 className="font-semibold text-foreground text-xs truncate">
-                      {chat.title}
+                      {/* Stretched link: its ::after layer covers the whole row, so the
+                          row is clickable and keyboard-focusable as one real link. */}
+                      <Link
+                        href={`/c/${chat.id}`}
+                        onClick={(e) => handleOpenChat(e, chat)}
+                        className="after:absolute after:inset-0 after:rounded-[12px] after:content-[''] focus-visible:outline-none"
+                      >
+                        {chat.title}
+                      </Link>
                     </h4>
                     <span className="text-[10px] text-muted-foreground">
                       {chat.model}
@@ -141,8 +153,9 @@ export function QuickChatsList({
                     {new Date(chat.updatedAt).toLocaleDateString()}
                   </span>
                   <button
+                    type="button"
                     onClick={(e) => requestDelete(e, chat)}
-                    className="opacity-0 group-hover:opacity-100 rounded-[8px] p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all"
+                    className="relative z-10 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 rounded-[8px] p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     title="Delete Chat"
                     aria-label={`Delete ${chat.title}`}
                   >

@@ -46,6 +46,7 @@ const createMemorySchema = z.object({
 });
 
 import { checkPinnedBudget, pinnedLimitResponse } from '@/lib/chat/memory-limit';
+import { projectExists, projectNotFound } from '@/lib/db/lookups';
 
 /* 
  * Stores a new project memory in the database. 
@@ -55,6 +56,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: projectId } = await params;
+  if (!(await projectExists(projectId))) return projectNotFound();
   let body: unknown;
   try {
     body = await req.json();

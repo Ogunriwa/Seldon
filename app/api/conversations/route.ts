@@ -18,6 +18,7 @@ import { desc, eq, isNull } from 'drizzle-orm';
 import { generateId } from 'ai';
 import { z } from 'zod';
 import { deriveInitialTitle } from '@/lib/chat/title';
+import { projectExists, projectNotFound } from '@/lib/db/lookups';
 
 // ── GET: List conversations with optional filtering ──────────────────────
 export async function GET(req: Request) {
@@ -70,6 +71,7 @@ export async function POST(req: Request) {
   }
 
   const { model, firstMessage, projectId } = parsed.data;
+  if (projectId && !(await projectExists(projectId))) return projectNotFound();
 
   /* Derive a clean initial title from the user's first message for immediate display
    * before the background LLM title generator refines it after the first turn. */

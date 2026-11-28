@@ -67,8 +67,18 @@ export default async function ConversationPage({
   });
 
   // 3. Load all attachments for this conversation
+  // Only what the attachment chips render. `extractedText` (document text) and
+  // `data` (legacy base64 images, served by /api/attachments/[id]) can be large
+  // and are never needed in the browser.
   const allAttachments = await db
-    .select()
+    .select({
+      id: attachments.id,
+      messageId: attachments.messageId,
+      filename: attachments.filename,
+      mediaType: attachments.mediaType,
+      sizeBytes: attachments.sizeBytes,
+      error: attachments.error,
+    })
     .from(attachments)
     .where(eq(attachments.conversationId, id));
 
@@ -78,8 +88,6 @@ export default async function ConversationPage({
     filename: string;
     mediaType: string;
     sizeBytes: number;
-    extractedText: string | null;
-    data: string | null;
     error: string | null;
   }>> = {};
 
@@ -93,8 +101,6 @@ export default async function ConversationPage({
       filename: a.filename,
       mediaType: a.mediaType,
       sizeBytes: a.sizeBytes,
-      extractedText: a.extractedText,
-      data: a.data,
       error: a.error,
     });
   }
